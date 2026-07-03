@@ -125,8 +125,8 @@
   /* MEMBER PICKER */
   #member-picker { display:none; }
   .member-grid { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
-  .member-chip { padding:8px 14px; border-radius:99px; border:2px solid var(--border); background:white; color:var(--text-muted); font-size:.875rem; font-weight:600; cursor:pointer; transition:all .15s; -webkit-tap-highlight-color:transparent; user-select:none; }
-  .member-chip.selected { background:#eff6ff; border-color:var(--primary); color:var(--primary); }
+  .member-chip { padding:8px 14px; border-radius:99px; border:2px solid var(--primary); background:#eff6ff; color:var(--primary); font-size:.875rem; font-weight:600; cursor:pointer; transition:all .15s; -webkit-tap-highlight-color:transparent; user-select:none; }
+  .member-chip.absent { background:white; border-color:var(--border); color:var(--text-muted); text-decoration:line-through; }
   .guest-input-row { display:flex; gap:.5rem; margin-bottom:.75rem; }
   .guest-input-row input { flex:1; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:.95rem; font-family:inherit; outline:none; color:var(--text); }
   .guest-input-row input:focus { border-color:var(--primary); }
@@ -171,7 +171,7 @@
       <div class="setup-hero">
         <span class="emoji">🦅</span>
         <h1>Harske Bössels</h1>
-        <p>Wer ist heute dabei?</p>
+        <p>Klickt die Mitglieder an, die <strong>nicht</strong> dabei sind.</p>
       </div>
       <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Mitglieder</div>
       <div class="member-grid" id="member-chips"></div>
@@ -271,8 +271,8 @@ function selectTeam(team) {
 function renderMemberPicker() {
   // Mitglieder-Chips
   document.getElementById('member-chips').innerHTML = HARSKE_MITGLIEDER.map(name => {
-    const sel = selectedMembers.has(name);
-    return `<div class="member-chip ${sel ? 'selected' : ''}" onclick="toggleMember('${name}')">${name}</div>`;
+    const absent = !selectedMembers.has(name);
+    return `<div class="member-chip ${absent ? 'absent' : ''}" onclick="toggleMember('${name}')">${name}</div>`;
   }).join('');
   // Gast-Chips
   document.getElementById('guest-chips').innerHTML = guests.map((name, i) =>
