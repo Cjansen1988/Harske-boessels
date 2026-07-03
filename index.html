@@ -1,0 +1,3359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kegelspiele</title>
+<style>
+  :root {
+    --primary: #2563eb; --primary-dark: #1d4ed8; --danger: #dc2626;
+    --success: #16a34a; --warning: #d97706; --bg: #f1f5f9;
+    --card: #ffffff; --border: #e2e8f0; --text: #1e293b; --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 80px; }
+
+  /* HEADER */
+  #app-header { background: var(--primary); color: white; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; height: 54px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  #app-header h1 { font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+  #player-toggle-btn { background: rgba(255,255,255,.15); border: none; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: .85rem; font-weight: 600; display: flex; align-items: center; gap: .35rem; }
+  #player-toggle-btn:hover { background: rgba(255,255,255,.25); }
+
+  /* PLAYER PANEL */
+  #player-panel { background: white; border-bottom: 2px solid var(--border); padding: 1rem; }
+  .player-panel-inner { max-width: 640px; margin: 0 auto; }
+  .player-input-row { display: flex; gap: .5rem; margin-bottom: .75rem; }
+  .player-input-row input { flex: 1; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 1rem; font-family: inherit; color: var(--text); outline: none; }
+  .player-input-row input:focus { border-color: var(--primary); }
+  .player-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .player-chip { display: inline-flex; align-items: center; gap: .3rem; background: #eff6ff; border: 1.5px solid #93c5fd; border-radius: 99px; padding: 5px 12px; font-size: .85rem; font-weight: 600; color: var(--primary); }
+  .player-chip-del { background: none; border: none; cursor: pointer; color: #93c5fd; font-size: 1rem; line-height: 1; padding: 0; display: flex; align-items: center; }
+  .player-chip-del:hover { color: var(--danger); }
+  .player-panel-hint { font-size: .78rem; color: var(--text-muted); margin-top: .5rem; }
+  .player-panel-empty { font-size: .85rem; color: var(--text-muted); font-style: italic; padding: .25rem 0; }
+
+  /* MAIN CONTENT */
+  #main { max-width: 640px; margin: 0 auto; padding: 1rem; }
+
+  /* BASE COMPONENTS */
+  .card { background: var(--card); border-radius: 12px; padding: 1.25rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,.08); border: 1px solid var(--border); }
+  .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+  .section-title { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: var(--text-muted); padding: .5rem 0 .4rem; }
+  .tag { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: .75rem; font-weight: 700; }
+  .tag-green { background: #dcfce7; color: #15803d; }
+  .tag-red { background: #fee2e2; color: #dc2626; }
+
+  .btn { padding: 10px 16px; border-radius: 8px; border: none; font-size: .9rem; font-weight: 600; cursor: pointer; transition: all .15s; display: inline-flex; align-items: center; gap: .4rem; -webkit-tap-highlight-color: transparent; }
+  .btn-primary { background: var(--primary); color: white; } .btn-primary:hover { background: var(--primary-dark); }
+  .btn-danger { background: var(--danger); color: white; } .btn-danger:hover { background: #b91c1c; }
+  .btn-success { background: var(--success); color: white; }
+  .btn-sm { padding: 6px 10px; font-size: .8rem; }
+  .btn-ghost { background: none; border: 1.5px solid var(--border); color: var(--text); }
+  .btn-full { width: 100%; justify-content: center; }
+
+  table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  th { text-align: left; padding: 8px 12px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); border-bottom: 2px solid var(--border); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+
+  /* SPIELE */
+  .spiel-card { background: white; border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .spiel-card h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: .2rem; }
+  .spiel-erklaerung { font-size: .82rem; color: var(--text-muted); margin-bottom: .875rem; line-height: 1.5; }
+  .spieler-score-row { display: flex; align-items: center; gap: .5rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+  .spieler-score-row:last-child { border-bottom: none; }
+  .spieler-score-name { flex: 1; font-weight: 600; font-size: .9rem; }
+  .spieler-score-inputs { display: flex; gap: .3rem; }
+  .spieler-score-inputs input { width: 40px; text-align: center; padding: 6px 4px; font-size: .9rem; font-weight: 700; -moz-appearance: textfield; }
+  .spieler-score-inputs input::-webkit-outer-spin-button,
+  .spieler-score-inputs input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .spieler-hausnummer { min-width: 60px; text-align: right; font-weight: 800; font-size: 1rem; color: var(--primary); }
+  .rank-winner { color: var(--success); }
+  .rank-loser { color: var(--danger); }
+  .platz-badge { display: inline-block; width: 24px; height: 24px; border-radius: 50%; font-size: .75rem; font-weight: 800; text-align: center; line-height: 24px; }
+  .platz-1 { background: #fef3c7; color: #d97706; }
+  .platz-loser { background: #fee2e2; color: #dc2626; }
+  .platz-normal { background: var(--bg); color: var(--text-muted); }
+
+  /* 4 GEWINNT */
+  .vg-board { background: #1e293b; border-radius: 12px; padding: 10px; display: inline-block; }
+  .vg-row { display: flex; gap: 5px; margin-bottom: 5px; }
+  .vg-cell { width: 44px; height: 44px; border-radius: 50%; background: #334155; transition: background .2s; flex-shrink: 0; }
+  .vg-cell.team-a { background: #3b82f6; box-shadow: 0 0 8px rgba(59,130,246,.6); }
+  .vg-cell.team-b { background: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,.6); }
+  .vg-cell.win { animation: vg-pulse .5s ease-in-out infinite alternate; }
+  @keyframes vg-pulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+  .vg-col-btn { width: 44px; height: 36px; border-radius: 6px; border: 2px solid; font-weight: 800; font-size: .9rem; cursor: pointer; transition: all .15s; flex-shrink: 0; -webkit-tap-highlight-color: transparent; }
+  .vg-col-btn.team-a { background: #dbeafe; border-color: #3b82f6; color: #1d4ed8; }
+  .vg-col-btn.team-b { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+  .vg-col-btn:disabled { opacity: .3; cursor: default; }
+  .vg-pumpe-btn { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; border-radius: 8px; padding: 8px 20px; font-weight: 700; cursor: pointer; font-size: .875rem; -webkit-tap-highlight-color: transparent; }
+
+  /* TANNENBAUM */
+  .tb-wrap { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: .5rem; }
+  .tb-row { display: flex; gap: 3px; justify-content: center; }
+  .tb-tile { width: 36px; height: 36px; border-radius: 6px; border: 2px solid; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; cursor: pointer; transition: all .15s; -webkit-tap-highlight-color: transparent; user-select: none; }
+  .tb-tile.team-a { background: #dbeafe; border-color: #93c5fd; color: #1d4ed8; }
+  .tb-tile.team-a:active { background: #bfdbfe; }
+  .tb-tile.team-b { background: #fee2e2; border-color: #fca5a5; color: #b91c1c; }
+  .tb-tile.team-b:active { background: #fecaca; }
+  .tb-tile.done { background: #f1f5f9; border-color: #cbd5e1; color: #94a3b8; cursor: default; text-decoration: line-through; }
+  .tb-tile.aktiv-a { box-shadow: 0 0 0 3px #2563eb; }
+  .tb-tile.aktiv-b { box-shadow: 0 0 0 3px #dc2626; }
+  .tb-container { background: white; border-radius: 12px; border: 2px solid var(--border); padding: .5rem; flex: 1; }
+  .tb-container.aktiv-a { border-color: #2563eb; }
+  .tb-container.aktiv-b { border-color: #dc2626; }
+  .tb-label { text-align: center; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .25rem 0; }
+
+  .kg-auswahl-chip { padding: 6px 12px; border-radius: 99px; border: 2px solid var(--border); background: var(--bg); color: var(--text-muted); font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s; -webkit-tap-highlight-color: transparent; }
+  .kg-auswahl-chip.aktiv { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+  .kg-avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; color: white; margin-right: 6px; flex-shrink: 0; }
+
+  /* SETUP SCREEN */
+  #setup-screen { position:fixed; inset:0; z-index:9999; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:flex-start; overflow-y:auto; padding: 2rem 1rem 5rem; }
+  .setup-inner { width:100%; max-width:480px; }
+  .setup-hero { text-align:center; margin-bottom:2rem; }
+  .setup-hero .emoji { font-size:3.5rem; display:block; margin-bottom:.75rem; }
+  .setup-hero h1 { font-size:1.5rem; font-weight:800; color:var(--text); margin-bottom:.4rem; }
+  .setup-hero p { font-size:.9rem; color:var(--text-muted); }
+  .team-btn { width:100%; padding:1.1rem 1.25rem; border-radius:14px; border:2px solid var(--border); background:white; text-align:left; cursor:pointer; transition:all .15s; margin-bottom:.75rem; display:flex; align-items:center; gap:1rem; box-shadow:0 1px 3px rgba(0,0,0,.07); -webkit-tap-highlight-color:transparent; }
+  .team-btn:hover, .team-btn:active { border-color:var(--primary); background:#eff6ff; }
+  .team-btn-emoji { font-size:1.8rem; flex-shrink:0; }
+  .team-btn-name { font-size:1rem; font-weight:700; color:var(--text); }
+  .team-btn-sub { font-size:.78rem; color:var(--text-muted); margin-top:.1rem; }
+
+  /* MEMBER PICKER */
+  #member-picker { display:none; }
+  .member-grid { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem; }
+  .member-chip { padding:8px 14px; border-radius:99px; border:2px solid var(--border); background:white; color:var(--text-muted); font-size:.875rem; font-weight:600; cursor:pointer; transition:all .15s; -webkit-tap-highlight-color:transparent; user-select:none; }
+  .member-chip.selected { background:#eff6ff; border-color:var(--primary); color:var(--primary); }
+  .guest-input-row { display:flex; gap:.5rem; margin-bottom:.75rem; }
+  .guest-input-row input { flex:1; padding:10px 12px; border:1.5px solid var(--border); border-radius:8px; font-size:.95rem; font-family:inherit; outline:none; color:var(--text); }
+  .guest-input-row input:focus { border-color:var(--primary); }
+  .guest-chips { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:1rem; }
+  .guest-chip { display:inline-flex; align-items:center; gap:.3rem; background:#fef9c3; border:1.5px solid #fde047; border-radius:99px; padding:5px 12px; font-size:.85rem; font-weight:600; color:#854d0e; }
+  .guest-chip button { background:none; border:none; cursor:pointer; color:#ca8a04; font-size:1rem; line-height:1; padding:0; }
+  .confirm-bar { position:fixed; bottom:0; left:0; right:0; padding:1rem; background:white; border-top:1px solid var(--border); z-index:10000; }
+  .confirm-bar-inner { max-width:480px; margin:0 auto; display:flex; gap:.75rem; align-items:center; }
+  .confirm-bar-count { font-size:.85rem; color:var(--text-muted); flex:1; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-inner">
+    <!-- Team-Auswahl -->
+    <div id="team-selection">
+      <div class="setup-hero">
+        <span class="emoji">🎳</span>
+        <h1>Willkommen!</h1>
+        <p>Wählt euer Team aus oder gebt eure Namen manuell ein.</p>
+      </div>
+      <button class="team-btn" onclick="selectTeam('harske')">
+        <span class="team-btn-emoji">🦅</span>
+        <div>
+          <div class="team-btn-name">Harske Bössels</div>
+          <div class="team-btn-sub">17 Mitglieder · Auswahl wer heute dabei ist</div>
+        </div>
+      </button>
+      <button class="team-btn" onclick="selectTeam('andere')">
+        <span class="team-btn-emoji">✏️</span>
+        <div>
+          <div class="team-btn-name">Anderer Club / Manuell</div>
+          <div class="team-btn-sub">Namen selbst eingeben</div>
+        </div>
+      </button>
+    </div>
+
+    <!-- Mitglieder-Picker (Harske Bössels) -->
+    <div id="member-picker">
+      <div class="setup-hero">
+        <span class="emoji">🦅</span>
+        <h1>Harske Bössels</h1>
+        <p>Wer ist heute dabei?</p>
+      </div>
+      <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Mitglieder</div>
+      <div class="member-grid" id="member-chips"></div>
+      <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Gäste</div>
+      <div class="guest-input-row">
+        <input type="text" id="guest-input" placeholder="Gastname eingeben…" onkeydown="if(event.key==='Enter')addGuest()">
+        <button class="btn btn-ghost btn-sm" onclick="addGuest()">+ Gast</button>
+      </div>
+      <div class="guest-chips" id="guest-chips"></div>
+      <button class="btn btn-ghost btn-sm" style="margin-bottom:1rem" onclick="showTeamSelection()">← Zurück</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Bar (fixed bottom, nur beim Member-Picker sichtbar) -->
+<div class="confirm-bar" id="confirm-bar" style="display:none">
+  <div class="confirm-bar-inner">
+    <div class="confirm-bar-count" id="confirm-count">0 ausgewählt</div>
+    <button class="btn btn-primary" onclick="confirmMembers()">Los geht's →</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div id="app-header">
+  <h1>🎳 Kegelspiele</h1>
+  <div style="display:flex;gap:.5rem;align-items:center">
+    <button id="player-toggle-btn" onclick="togglePlayerPanel()">👥 Spieler <span id="player-count-badge"></span></button>
+    <button onclick="localStorage.removeItem('kegel_team');showSetup()" style="background:rgba(255,255,255,.12);border:none;color:white;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:.78rem;font-weight:600" title="Team wechseln">⇄</button>
+  </div>
+</div>
+
+<!-- PLAYER PANEL -->
+<div id="player-panel" style="display:none">
+  <div class="player-panel-inner">
+    <div class="player-input-row">
+      <input type="text" id="player-name-input" placeholder="Spielername eingeben…" onkeydown="if(event.key==='Enter')addPlayer()">
+      <button class="btn btn-primary" onclick="addPlayer()">+ Hinzufügen</button>
+    </div>
+    <div id="player-chips-container" class="player-chips"></div>
+    <div class="player-panel-hint">Spieler werden lokal gespeichert und beim nächsten Mal vorausgefüllt.</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="spiele-liste"></div>
+</div>
+
+<script>
+// ========== TEAM-SETUP ==========
+
+const HARSKE_MITGLIEDER = ['Nils','Jonas','Steffen','Marcel','Arling','Laui','Nico','Pinkernell','Wiktor','Henrik','Alex','Andre','Dennis','Arthur','Lukas','Simon','Tim'];
+
+let selectedMembers = new Set();
+let guests = [];
+
+function showSetup() {
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('app-header').style.display = 'none';
+  document.getElementById('player-panel').style.display = 'none';
+  document.getElementById('main').style.display = 'none';
+  showTeamSelection();
+}
+
+function hideSetup() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('confirm-bar').style.display = 'none';
+  document.getElementById('app-header').style.display = 'flex';
+  document.getElementById('main').style.display = 'block';
+}
+
+function showTeamSelection() {
+  document.getElementById('team-selection').style.display = 'block';
+  document.getElementById('member-picker').style.display = 'none';
+  document.getElementById('confirm-bar').style.display = 'none';
+}
+
+function selectTeam(team) {
+  localStorage.setItem('kegel_team', team);
+  if (team === 'harske') {
+    // Vorauswahl: alle aus letzter Session oder alle
+    const saved = JSON.parse(localStorage.getItem('kegel_players') || '[]');
+    const harskeSaved = saved.filter(n => HARSKE_MITGLIEDER.includes(n));
+    selectedMembers = new Set(harskeSaved.length > 0 ? harskeSaved : HARSKE_MITGLIEDER);
+    guests = saved.filter(n => !HARSKE_MITGLIEDER.includes(n));
+    document.getElementById('team-selection').style.display = 'none';
+    document.getElementById('member-picker').style.display = 'block';
+    document.getElementById('confirm-bar').style.display = 'block';
+    renderMemberPicker();
+  } else {
+    // Manuelle Eingabe — Setup schließen, Player-Panel öffnen
+    hideSetup();
+    document.getElementById('player-panel').style.display = 'block';
+  }
+}
+
+function renderMemberPicker() {
+  // Mitglieder-Chips
+  document.getElementById('member-chips').innerHTML = HARSKE_MITGLIEDER.map(name => {
+    const sel = selectedMembers.has(name);
+    return `<div class="member-chip ${sel ? 'selected' : ''}" onclick="toggleMember('${name}')">${name}</div>`;
+  }).join('');
+  // Gast-Chips
+  document.getElementById('guest-chips').innerHTML = guests.map((name, i) =>
+    `<div class="guest-chip">👤 ${name} <button onclick="removeGuest(${i})">✕</button></div>`
+  ).join('');
+  // Counter
+  const total = selectedMembers.size + guests.length;
+  document.getElementById('confirm-count').textContent = `${total} Spieler ausgewählt`;
+}
+
+function toggleMember(name) {
+  if (selectedMembers.has(name)) selectedMembers.delete(name);
+  else selectedMembers.add(name);
+  renderMemberPicker();
+}
+
+function addGuest() {
+  const input = document.getElementById('guest-input');
+  const name = (input.value || '').trim();
+  if (!name || guests.includes(name) || HARSKE_MITGLIEDER.includes(name)) { input.value = ''; return; }
+  guests.push(name);
+  input.value = '';
+  renderMemberPicker();
+}
+
+function removeGuest(i) {
+  guests.splice(i, 1);
+  renderMemberPicker();
+}
+
+function confirmMembers() {
+  players = [...selectedMembers].sort((a,b) => HARSKE_MITGLIEDER.indexOf(a) - HARSKE_MITGLIEDER.indexOf(b))
+            .concat(guests);
+  savePlayers();
+  hideSetup();
+  renderPlayerPanel();
+  renderSpieleListe();
+}
+
+// ========== SPIELERVERWALTUNG (localStorage) ==========
+
+let players = JSON.parse(localStorage.getItem('kegel_players') || '[]');
+
+function savePlayers() {
+  localStorage.setItem('kegel_players', JSON.stringify(players));
+}
+
+function addPlayer() {
+  const input = document.getElementById('player-name-input');
+  const name = (input.value || '').trim();
+  if (!name) return;
+  if (players.includes(name)) { input.value = ''; return; }
+  players.push(name);
+  savePlayers();
+  input.value = '';
+  renderPlayerPanel();
+  renderSpieleListe();
+}
+
+function removePlayer(name) {
+  players = players.filter(p => p !== name);
+  savePlayers();
+  renderPlayerPanel();
+  renderSpieleListe();
+}
+
+function togglePlayerPanel() {
+  const team = localStorage.getItem('kegel_team');
+  if (team === 'harske') {
+    // Für Harske: Member-Picker im Setup-Screen öffnen
+    const saved = players;
+    selectedMembers = new Set(saved.filter(n => HARSKE_MITGLIEDER.includes(n)));
+    guests = saved.filter(n => !HARSKE_MITGLIEDER.includes(n));
+    showSetup();
+    document.getElementById('team-selection').style.display = 'none';
+    document.getElementById('member-picker').style.display = 'block';
+    document.getElementById('confirm-bar').style.display = 'block';
+    renderMemberPicker();
+  } else {
+    const panel = document.getElementById('player-panel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+  }
+}
+
+function renderPlayerPanel() {
+  const container = document.getElementById('player-chips-container');
+  const badge = document.getElementById('player-count-badge');
+  badge.textContent = players.length > 0 ? `(${players.length})` : '';
+  if (players.length === 0) {
+    container.innerHTML = '<div class="player-panel-empty">Noch keine Spieler — Namen oben eingeben.</div>';
+    return;
+  }
+  container.innerHTML = players.map(name =>
+    `<div class="player-chip">
+      ${name}
+      <button class="player-chip-del" onclick="removePlayer('${name.replace(/'/g,"\\'")}')">✕</button>
+    </div>`
+  ).join('');
+}
+
+// ========== STUB-FUNKTIONEN (Ersatz für App-Abhängigkeiten) ==========
+
+function getAktiveSpieler() {
+  return players.map(name => ({ name }));
+}
+
+function addSpieleStrafe(name, betrag, beschreibung) {
+  // Standalone: keine DB — Verlierer werden nur angezeigt
+}
+
+function saveLiveSession() {}
+function renderKgMatrix() {}
+
+function today() { return new Date().toISOString().split('T')[0]; }
+function formatDate(d) { if (!d) return ''; const [y,m,day] = d.split('-'); return `${day}.${m}.${y}`; }
+function formatEur(n) { return (Math.round((n||0)*100)/100).toFixed(2).replace('.',',') + ' €'; }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+function saisonMeta() { return {}; }
+
+const AVATAR_COLORS = ['#ef4444','#f97316','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6','#ec4899','#14b8a6','#f59e0b','#10b981','#6366f1','#84cc16','#0ea5e9','#d946ef','#64748b'];
+function avatarColor(name) { let h=0; for(let c of name) h=(h*31+c.charCodeAt(0))%AVATAR_COLORS.length; return AVATAR_COLORS[Math.abs(h)]; }
+
+// ========== SPIELE-CODE ==========
+
+// ========== SPIELE ==========
+
+const SPIELE_KATALOG = [
+  {
+    id: 'setzen',
+    name: 'Setzen',
+    emoji: '🎯',
+    erklaerung: `Jeder wirft reihum und ordnet das Ergebnis einer Spalte (0,20€–1,00€) zu. Eine 9 muss immer in die 1,00€-Spalte.\n\nNach 5 Runden: Wer in einer Spalte den niedrigsten Wert hat, zahlt den entsprechenden Betrag. Bei Gleichstand zahlen alle Betroffenen.`,
+    typ: 'einzeln',
+    strafKategorie: null
+  },
+  {
+    id: 'hohe-hausnummer',
+    name: 'Hohe Hausnummer',
+    emoji: '🏠',
+    erklaerung: `Jeder Kegler hat 3 Würfe. Ziel ist es, die möglichst hohe Hausnummer zu erkegeln.\n\nNach jedem Wurf muss man sofort entscheiden, auf welche Stelle (1., 2. oder 3. Ziffer) man die geworfene Zahl setzt.\n\nEinmal platziert, darf man nicht mehr tauschen. Nach dem 3. Wurf ergibt sich die Hausnummer.\n\n🏆 Die höchste Hausnummer gewinnt — die niedrigsten verlieren.`,
+    sortierung: 'hoch',  // höchste gewinnt → niedrigste verlieren
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'tiefe-hausnummer',
+    name: 'Tiefe Hausnummer',
+    emoji: '🏚️',
+    erklaerung: `Gleiche Regeln wie Hohe Hausnummer — jeder Kegler hat 3 Würfe und muss nach jedem Wurf sofort entscheiden, auf welche Stelle die Zahl kommt.\n\nEinmal platziert, kein Tauschen erlaubt.\n\n🏆 Die niedrigste Hausnummer gewinnt — die höchsten verlieren.`,
+    sortierung: 'tief',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'abraeumen',
+    name: 'Abräumen',
+    emoji: '🧹',
+    erklaerung: `Teamspiel. Ziel: 2× alle Kegel abräumen.\n\nJeder Kegler wirft einmal — jeder Wurf zählt als +1 Versuch für das Team. Wenn alle Kegel gefallen sind: Abgeräumt! Das Team muss noch ein zweites Mal abräumen.\n\n🏆 Das Team mit weniger Gesamtversuchen für 2× Abräumen gewinnt — das andere Team zahlt.`,
+    typ: 'team',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'tannenbaum',
+    name: 'Tannenbaum',
+    emoji: '🎄',
+    erklaerung: `Jedes Team hat einen eigenen Tannenbaum aus Zahlen (9 oben bis 1 unten).\n\nDie Teams wechseln sich ab: Ein Spieler wirft und tippt auf die Zahl die er geworfen hat — auf dem eigenen Baum.\n\nSind alle Felder einer Zahl beim eigenen Team bereits abgehakt, tippt man stattdessen diese Zahl beim Gegner an.\n\n🏆 Das Team das seinen eigenen Baum zuerst komplett abräumt gewinnt — das andere zahlt.`,
+    typ: 'team',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: '4gewinnt',
+    name: '4 Gewinnt',
+    emoji: '🔵',
+    erklaerung: `Teilt die Spieler auf 2 Teams auf. Nach jedem Wurf tippt ihr die geworfene Zahl (1–9) — die Münze eures Teams fällt in die entsprechende Spalte.\n\nWer zuerst 4 Münzen in einer Reihe verbindet (horizontal, vertikal oder diagonal) gewinnt!\n\nBei einer Pumpe fällt keine Münze und das andere Team ist dran.`,
+    typ: 'team',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: '6tagerennen',
+    name: '6-Tage-Rennen',
+    emoji: '🚴',
+    erklaerung: `Je 2 Spieler werden per Los als Team zusammengelost.\n\nAn 6 Tagen (Mo–Sa) wirft jeder Partner zweimal im Abräumen-Bild.\n\nPunkte = Hölzer × Tagesmultiplikator (Mo=1 … Sa=6).\n\nDas Team mit den meisten Tagespunkten erhält als Tagessieger Bonuspunkte: +2 × Tagesmultiplikator (⭕).\n\n🏆 Das Team mit den meisten Gesamtpunkten nach 6 Tagen gewinnt — die anderen zahlen.`,
+    typ: 'rennen',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'busbauen',
+    name: 'Bus bauen',
+    emoji: '🚌',
+    erklaerung: `Runde 1 — Busbesetzung: Jeder wirft einmal. Die geworfene Zahl ist seine Busnummer (mehrere können im selben Bus sein).\n\nDanach wirft jeder der Reihe nach. Egal wer wirft — der Bus mit der geworfenen Zahl bekommt einen Reifen.\n\n🏆 Wer zuerst 6 Reifen hat, gewinnt! Die anderen bekommen ein Verl. Spiel.`,
+    typ: 'busbauen',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'miteinander',
+    name: 'Miteinander',
+    emoji: '🤝',
+    erklaerung: `Die Reihenfolge wird ausgelost — so viele Runden wie Teilnehmer.\n\nJeder Spieler wirft der Reihe nach und tippt seine Zahl.\n\nNach jeder Runde:\n• Wer dieselbe Zahl geworfen hat wie ein anderer, werden Partner — beide bekommen die Summe gutgeschrieben (z.B. 2× Sechser = je 12 Punkte, 3× Sechser = je 18 Punkte)\n• Wer alleine steht, bekommt den Nennwert\n• Pumpe = 0 Punkte\n\n🏆 Sieger hat am Ende die meisten Punkte.`,
+    typ: 'miteinander',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'bis100',
+    name: 'Bis 100',
+    emoji: '💯',
+    erklaerung: `Teilt euch auf 2 Teams auf.\n\nDie Teams wechseln sich ab: Ein Spieler wirft und tippt die geworfene Zahl — diese wird zum Punktestand addiert.\n\nEine Pumpe zählt 0 Punkte.\n\n⚠️ Trifft ein Team genau eine Schnapszahl (11, 22, 33, 44, 55, 66, 77, 88, 99), wird der Punktestand auf 0 zurückgesetzt!\n\n🏆 Das Team, das zuerst genau 100 Punkte erreicht, gewinnt — das andere zahlt.`,
+    typ: 'team',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'bergtal',
+    name: 'Berg & Tal',
+    emoji: '⛰️',
+    erklaerung: `Jeder Spieler wirft 10 Mal in Folge.\n\n⛰️ Würfe 1–5 (Berg): Punkte werden addiert — so hoch wie möglich werfen! Pumpe = +0.\n\n🏔️ Würfe 6–10 (Tal): Punkte werden abgezogen — so niedrig wie möglich werfen! Pumpe = −10 ⚠️\n\nZiel: am Ende möglichst viele Punkte.\n\n💀 Die Spieler mit der geringsten Punktzahl verlieren.`,
+    typ: 'bergtal',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'russischroulette',
+    name: 'Russisch Roulette',
+    emoji: '🔫',
+    erklaerung: `Alle Spieler im Kreis. Startspieler und Reihenfolge werden per Los bestimmt.\n\nDer aktuelle Spieler wirft und trägt die Zahl ein. Diese Zahl gibt an, wie viele Schritte im Kreis weitergegangen wird — der getroffene Spieler verliert ein Leben und ist als nächstes dran.\n\n⚠️ Trifft man sich selbst: Leben verlieren, nochmal werfen.\n\n💀 Wer kein Leben mehr hat scheidet aus — der nächste Lebende in der Reihenfolge wirft weiter.\n\n🏆 Der letzte Überlebende gewinnt. Alle anderen zahlen.`,
+    typ: 'russischroulette',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'wiedumir',
+    name: 'Wie du mir so ich dir',
+    emoji: '🪡',
+    erklaerung: `Alle Spieler stehen im Kreis. Jeder hat einen Vordermann und Hintermann.\n\nJede Runde wirft jeder einmal. Danach werden benachbarte Paare verglichen:\n• Besserer Wurf → der andere bekommt einen Strich\n• Schlechterer Wurf → du bekommst einen Strich\n• Gleichstand → kein Strich\n\n⚠️ Ungültige Würfe werden immer mit einem Strich bestraft (kein Vergleich).\n\nNach allen Runden verlieren die Spieler mit den meisten Strichen.`,
+    typ: 'wiedumir',
+    strafKategorie: 'Verl. Spiel'
+  },
+  {
+    id: 'blackjack',
+    name: 'Blackjack',
+    emoji: '🃏',
+    erklaerung: `Jeder Spieler zieht heimlich eine Karte (J=2, D=3, K=4, Ass=1 oder 11).\n\nDann kegelt jeder so viele Würfe wie er will — Karte + Würfe = Punktestand. Wer über 21 ist, hat verloren (überwurfen). Wer genau 21 hat, gewinnt automatisch.\n\nIhr könnt mit dem Aufdecken bis zum Schluss warten — das erhöht die Spannung! Am Ende entscheidet ihr, wie viele der verbleibenden Spieler (ohne Überwurfene) noch verlieren.`,
+    typ: 'blackjack',
+    strafKategorie: 'Verl. Spiel'
+  }
+];
+
+let aktivesSpiel = null;
+const vorauswahlVerlierer = {}; // { spielId: anzahl }
+
+function setVorauswahlVerlierer(spielId, n) {
+  vorauswahlVerlierer[spielId] = n;
+  document.querySelectorAll(`[id^="vl-${spielId}-"]`).forEach(btn => {
+    const num = parseInt(btn.id.split('-').pop());
+    btn.className = `btn btn-sm ${num === n ? 'btn-primary' : 'btn-ghost'}`;
+  });
+}
+
+function renderSpieleListe() {
+  const container = document.getElementById('spiele-liste');
+  if (!container) return;
+
+  // Laufendes Spiel wiederherstellen statt Liste zu zeigen
+  if (rrState)         { renderRussischRoulette(); return; }
+  if (bjState)         { renderBlackjack(); return; }
+  if (wdmState)        { renderWieDuMir(); return; }
+  if (btState)         { renderBergTal(); return; }
+  if (busBauenState)   { renderBusBauen(); return; }
+  if (miteinanderState){ renderMiteinander(); return; }
+  if (rennenState)     { renderRennen(); return; }
+  if (teamSpielState)  { renderTeamSpiel(); return; }
+  if (setzSpiel)       { renderSetzSpiel(); return; }
+  if (aktivesSpiel)    { renderAktivesSpiel(); return; }
+
+  const aktiveSpielerListe = getAktiveSpieler();
+
+  const einzelspiele = SPIELE_KATALOG.filter(s => s.typ !== 'team' && s.typ !== 'rennen' && s.typ !== 'einzeln_special');
+  const teamspiele = SPIELE_KATALOG.filter(s => s.typ === 'team' || s.typ === 'rennen');
+  const spielerInfo = aktiveSpielerListe.length > 0
+    ? `<span style="font-size:.78rem;color:var(--text-muted)">👥 ${aktiveSpielerListe.length} Spieler</span>`
+    : `<span style="font-size:.78rem;color:var(--warning)">⚠️ Alle Mitglieder</span>`;
+
+  const renderSpielKarte = spiel => `
+    <div class="spiel-card">
+      <h3 style="margin-bottom:.5rem">${spiel.emoji} ${spiel.name}</h3>
+      <details style="margin-bottom:.875rem">
+        <summary style="cursor:pointer;font-size:.8rem;color:var(--text-muted);font-weight:600">📖 Spielerklärung</summary>
+        <div class="spiel-erklaerung" style="margin-top:.5rem;white-space:pre-line">${spiel.erklaerung}</div>
+      </details>
+      ${((spiel.typ !== 'team' && spiel.typ !== 'busbauen' && spiel.typ !== 'wiedumir' && spiel.typ !== 'russischroulette' && spiel.typ !== 'blackjack' && spiel.typ !== 'einzeln') || spiel.typ === 'rennen') ? `
+      <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem">
+        <span style="font-size:.85rem;font-weight:600;color:var(--text-muted)">${spiel.typ === 'rennen' ? 'Verlierer-Teams:' : 'Verlierer:'}</span>
+        ${[1,2,3,4].map(n => `<button id="vl-${spiel.id}-${n}" class="btn btn-sm ${n===1?'btn-primary':'btn-ghost'}"
+          onclick="setVorauswahlVerlierer('${spiel.id}',${n})">${n}</button>`).join('')}
+      </div>` : ''}
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        ${spielerInfo}
+        <button class="btn btn-primary btn-sm" onclick="starteSpiel('${spiel.id}')">▶ Spielen</button>
+      </div>
+    </div>`;
+
+  container.innerHTML =
+    `<div class="section-title">👤 Einzelspiele</div>` +
+    einzelspiele.map(renderSpielKarte).join('') +
+    `<div class="section-title" style="margin-top:1.25rem">👥 Teamspiele</div>` +
+    teamspiele.map(renderSpielKarte).join('') +
+    `<div style="font-size:.8rem;color:var(--text-muted);text-align:center;padding:1rem">Weitere Spiele folgen…</div>`;
+}
+
+function getAktiveSpieler() {
+  return players.map(name => ({ name }));
+}
+
+function starteSpiel(spielId) {
+  const spiel = SPIELE_KATALOG.find(s => s.id === spielId);
+  if (!spiel) return;
+  if (spiel.typ === 'team') {
+    starteTeamSpiel(spielId);
+  } else if (spiel.typ === 'einzeln') {
+    starteSetzSpiel(spielId);
+  } else if (spiel.typ === 'miteinander') {
+    starteMiteinander(spielId);
+  } else if (spiel.typ === 'rennen') {
+    starteRennen(spielId);
+  } else if (spiel.typ === 'busbauen') {
+    starteBusBauen(spielId);
+  } else if (spiel.typ === 'wiedumir') {
+    starteWieDuMir(spielId);
+  } else if (spiel.typ === 'bergtal') {
+    starteBergTal(spielId);
+  } else if (spiel.typ === 'russischroulette') {
+    starteRussischRoulette(spielId);
+  } else if (spiel.typ === 'blackjack') {
+    starteBlackjack(spielId);
+  } else {
+    const spieler = getAktiveSpieler();
+    aktivesSpiel = {
+      spielId,
+      spieler: spieler.map(m => ({ name: m.name, ziffern: [null, null, null] })),
+      anzahlVerlierer: vorauswahlVerlierer[spielId] || 1
+    };
+    renderAktivesSpiel();
+  }
+}
+
+// ---- TEAMSPIEL ----
+let teamSpielState = null;
+
+function starteTeamSpiel(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  teamSpielState = { spielId, phase: 'teams', spieler, teamA: [], teamB: [], unverteilt: [...spieler] };
+  renderTeamSpiel();
+}
+
+function renderTeamSpiel() {
+  const container = document.getElementById('spiele-liste');
+  const spiel = SPIELE_KATALOG.find(s => s.id === teamSpielState.spielId);
+  const ts = teamSpielState;
+
+  if (ts.phase === 'teams') {
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+          <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name} — Teams</h3>
+          <button class="btn btn-ghost btn-sm" onclick="teamSpielState=null;renderSpieleListe()">← Zurück</button>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="margin-bottom:1rem" onclick="teamsZufaellig()">🎲 Zufällig aufteilen</button>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+          <div>
+            <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;color:var(--primary);margin-bottom:.4rem">Team A</div>
+            <div id="team-a-liste" style="min-height:40px;background:#eff6ff;border-radius:8px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem">
+              ${ts.teamA.map(n => `<div style="display:flex;justify-content:space-between;align-items:center;background:white;border-radius:6px;padding:4px 8px;font-size:.85rem;font-weight:600">
+                ${n} <button onclick="spielerVerschieben('${n}','a','pool')" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:.9rem">✕</button>
+              </div>`).join('') || '<div style="color:var(--text-muted);font-size:.8rem;padding:.25rem">Leer</div>'}
+            </div>
+          </div>
+          <div>
+            <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;color:var(--danger);margin-bottom:.4rem">Team B</div>
+            <div id="team-b-liste" style="min-height:40px;background:#fff5f5;border-radius:8px;padding:.4rem;display:flex;flex-direction:column;gap:.3rem">
+              ${ts.teamB.map(n => `<div style="display:flex;justify-content:space-between;align-items:center;background:white;border-radius:6px;padding:4px 8px;font-size:.85rem;font-weight:600">
+                ${n} <button onclick="spielerVerschieben('${n}','b','pool')" style="background:none;border:none;cursor:pointer;color:var(--danger);font-size:.9rem">✕</button>
+              </div>`).join('') || '<div style="color:var(--text-muted);font-size:.8rem;padding:.25rem">Leer</div>'}
+            </div>
+          </div>
+        </div>
+        ${ts.unverteilt.length > 0 ? `
+        <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.4rem">Noch nicht zugeteilt</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:1rem">
+          ${ts.unverteilt.map(n => `
+            <div style="display:flex;gap:.2rem">
+              <button onclick="spielerVerschieben('${n}','pool','a')" class="btn btn-ghost btn-sm" style="border-color:var(--primary);color:var(--primary)">${n} → A</button>
+              <button onclick="spielerVerschieben('${n}','pool','b')" class="btn btn-ghost btn-sm" style="border-color:var(--danger);color:var(--danger)">B</button>
+            </div>`).join('')}
+        </div>` : ''}
+        ${ts.teamA.length > 0 && ts.teamB.length > 0
+          ? `<button class="btn btn-primary btn-full" onclick="starteTeamSpielPhase()">▶ Spiel starten (Team A: ${ts.teamA.length}, Team B: ${ts.teamB.length})</button>`
+          : `<div style="background:#fef3c7;border-radius:8px;padding:.6rem;font-size:.83rem;color:#92400e;text-align:center">⚠️ Beide Teams müssen mindestens 1 Spieler haben</div>`}
+      </div>`;
+    return;
+  }
+
+  if (ts.phase === 'tannenbaum') { renderTannenbaum(); return; }
+  if (ts.phase === '4gewinnt') { renderVierGewinnt(); return; }
+  if (ts.phase === 'bis100') { renderBis100(); return; }
+
+  if (ts.phase === 'spiel') {
+    const aktiv = ts.aktivesTeam; // 'A' oder 'B'
+    const team = aktiv === 'A' ? ts.teamA : ts.teamB;
+    const daten = aktiv === 'A' ? ts.datenA : ts.datenB;
+    const anderesDaten = aktiv === 'A' ? ts.datenB : ts.datenA;
+    const anderesTeam = aktiv === 'A' ? 'B' : 'A';
+    const hatZielErreicht = anderesDaten.fertig;
+
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+          <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+          <button class="btn btn-ghost btn-sm" onclick="teamSpielState=null;renderSpieleListe()">✕</button>
+        </div>
+
+        <!-- Scoreboard -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+          ${['A','B'].map(t => {
+            const d = t === 'A' ? ts.datenA : ts.datenB;
+            const tm = t === 'A' ? ts.teamA : ts.teamB;
+            const istAktiv = aktiv === t;
+            return `<div style="background:${istAktiv?'linear-gradient(135deg,#1e3a5f,#2563eb)':'var(--bg)'};color:${istAktiv?'white':'var(--text)'};border-radius:10px;padding:.75rem;text-align:center">
+              <div style="font-size:.72rem;font-weight:700;opacity:${istAktiv?'.8':'1'};margin-bottom:.25rem">TEAM ${t} ${istAktiv?'▶':''}</div>
+              ${d ? `<div style="display:flex;justify-content:center;gap:1rem">
+                <div><div style="font-weight:800;font-size:1.3rem">${d.versuche}</div><div style="font-size:.7rem;opacity:.8">Versuche</div></div>
+                <div><div style="font-weight:800;font-size:1.3rem">${d.abraeumungen}/2</div><div style="font-size:.7rem;opacity:.8">Abgeräumt</div></div>
+              </div>${d.fertig ? `<div style="font-size:.72rem;margin-top:.25rem;font-weight:700">✅ Fertig!</div>` : ''}` : ''}
+              <div style="font-size:.72rem;margin-top:.3rem;opacity:.7">${tm.join(', ')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        ${hatZielErreicht ? `<div style="background:#fef3c7;border-radius:8px;padding:.5rem .75rem;font-size:.82rem;margin-bottom:.75rem;color:#92400e;font-weight:600">
+          Team ${anderesTeam} hat ${anderesDaten.versuche} Versuche gebraucht — versucht es zu unterbieten!
+        </div>` : ''}
+
+        <!-- Aktionen -->
+        <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem">Team ${aktiv} — Abraeumung ${daten.abraeumungen + 1}/2</div>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+          <button class="btn btn-ghost" style="flex:1;font-size:1rem" onclick="versuchPlus()">+1 Versuch</button>
+          <button class="btn btn-primary" style="flex:1;font-size:1rem" onclick="abraeumen()">🎳 Abgeräumt!</button>
+        </div>
+        <div style="font-size:.78rem;color:var(--text-muted);margin-top:.4rem">Aktuelle Versuche: <strong>${daten.versuche}</strong></div>
+      </div>`;
+  }
+
+  if (ts.phase === 'ergebnis') {
+    let gewinnerTeam, verliererSpieler, ergebnisText;
+    if (ts.spielId === 'bis100') {
+      gewinnerTeam = ts.gewinner;
+      verliererSpieler = ts.verliererSpieler || (gewinnerTeam === 'A' ? ts.teamB : ts.teamA);
+      ergebnisText = `Team ${gewinnerTeam} hat zuerst 100 Punkte erreicht!`;
+    } else if (ts.gewinner) {
+      // Tannenbaum
+      gewinnerTeam = ts.gewinner;
+      verliererSpieler = ts.verliererSpieler || (gewinnerTeam === 'A' ? ts.teamB : ts.teamA);
+      ergebnisText = `Team ${gewinnerTeam} hat den Tannenbaum zuerst abgeräumt!`;
+    } else {
+      // Abräumen
+      const a = ts.datenA.versuche, b = ts.datenB.versuche;
+      gewinnerTeam = a < b ? 'A' : b < a ? 'B' : 'unentschieden';
+      verliererSpieler = gewinnerTeam === 'A' ? ts.teamB : gewinnerTeam === 'B' ? ts.teamA : [];
+      ergebnisText = gewinnerTeam !== 'unentschieden' ? `Team ${gewinnerTeam === 'A' ? 'B' : 'A'} verliert (${gewinnerTeam === 'A' ? b : a} vs ${gewinnerTeam === 'A' ? a : b} Versuche)` : 'Unentschieden';
+    }
+    container.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:1rem;font-weight:800;margin-bottom:1rem">${spiel.emoji} Ergebnis</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+          ${['A','B'].map(t => {
+            const d = t === 'A' ? ts.datenA : ts.datenB;
+            const istGewinner = gewinnerTeam === t;
+            const scoreLabel = ts.spielId === 'bis100'
+              ? `${ts['punkte'+t] ?? 0} Punkte`
+              : d ? `${d.versuche} Versuche` : '';
+            return `<div style="background:${istGewinner?'#dcfce7':'#fee2e2'};border-radius:10px;padding:1rem;text-align:center">
+              <div style="font-size:.8rem;font-weight:700;margin-bottom:.25rem">${istGewinner?'🏆':'😬'} Team ${t}</div>
+              <div style="font-weight:800;font-size:1.5rem;color:${istGewinner?'var(--success)':'var(--danger)'}">${scoreLabel}</div>
+              <div style="font-size:.75rem;margin-top:.3rem">${(t==='A'?ts.teamA:ts.teamB).join(', ')}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        ${gewinnerTeam === 'unentschieden'
+          ? '<div style="text-align:center;font-weight:700;margin-bottom:1rem">🤝 Unentschieden — niemand zahlt!</div>'
+          : `<div style="background:#fee2e2;border-radius:8px;padding:.75rem;margin-bottom:1rem;font-size:.875rem">
+              <strong>${ergebnisText}</strong><br>
+              ${verliererSpieler.join(', ')} bekommen je 1× Verl. Spiel
+            </div>`}
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+          ${gewinnerTeam !== 'unentschieden' ? `<button class="btn btn-primary" onclick="bestaetigeTeamErgebnis()">✅ Strafen eintragen</button>` : ''}
+          <button class="btn btn-ghost" onclick="teamSpielState=null;renderSpieleListe()">Fertig</button>
+        </div>
+      </div>`;
+  }
+}
+
+function spielerVerschieben(name, von, nach) {
+  const ts = teamSpielState;
+  if (von === 'pool') ts.unverteilt = ts.unverteilt.filter(n => n !== name);
+  else if (von === 'a') ts.teamA = ts.teamA.filter(n => n !== name);
+  else if (von === 'b') ts.teamB = ts.teamB.filter(n => n !== name);
+
+  if (nach === 'pool') ts.unverteilt.push(name);
+  else if (nach === 'a') ts.teamA.push(name);
+  else if (nach === 'b') ts.teamB.push(name);
+  renderTeamSpiel();
+}
+
+function teamsZufaellig() {
+  const ts = teamSpielState;
+  const alle = [...ts.spieler].sort(() => Math.random() - .5);
+  const mitte = Math.ceil(alle.length / 2);
+  ts.teamA = alle.slice(0, mitte);
+  ts.teamB = alle.slice(mitte);
+  ts.unverteilt = [];
+  renderTeamSpiel();
+}
+
+// ---- TANNENBAUM ----
+const TB_REIHEN = [9,8,7,6,5,4,3,2,1]; // top to bottom
+const TB_ANZAHL = { 9:1, 8:2, 7:3, 6:4, 5:5, 4:4, 3:3, 2:2, 1:1 };
+
+function neuenBaum() {
+  const b = {};
+  TB_REIHEN.forEach(n => { b[n] = TB_ANZAHL[n]; });
+  return b;
+}
+
+function spieleTannenbaum() {
+  const ts = teamSpielState;
+  ts.phase = 'tannenbaum';
+  ts.aktivesTeam = 'A';
+  ts.baumA = neuenBaum();
+  ts.baumB = neuenBaum();
+  ts.letzterZug = null;
+  renderTeamSpiel();
+}
+
+function renderTannenbaum() {
+  const ts = teamSpielState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ts.spielId);
+  const container = document.getElementById('spiele-liste');
+  const aktiv = ts.aktivesTeam;
+  const maxTotal = Object.values(TB_ANZAHL).reduce((s,v)=>s+v,0);
+  const totalA = Object.values(ts.baumA).reduce((s,v)=>s+v,0);
+  const totalB = Object.values(ts.baumB).reduce((s,v)=>s+v,0);
+  const aktivSpieler = aktiv === 'A'
+    ? ts.teamA[ts.aktiverSpielerA % ts.teamA.length]
+    : ts.teamB[ts.aktiverSpielerB % ts.teamB.length];
+  const eigenBaum = aktiv === 'A' ? ts.baumA : ts.baumB;
+  const gegnerBaum = aktiv === 'A' ? ts.baumB : ts.baumA;
+
+  const renderBaumDisplay = (seite) => {
+    const baum = seite === 'A' ? ts.baumA : ts.baumB;
+    const total = seite === 'A' ? totalA : totalB;
+    return `<div class="tb-container ${aktiv===seite?'aktiv-'+seite.toLowerCase():''}">
+      <div class="tb-label" style="color:${seite==='A'?'var(--primary)':'var(--danger)'}">
+        Team ${seite} ${aktiv===seite?'▶':''} — ${maxTotal-total}/${maxTotal}
+      </div>
+      <div class="tb-label" style="font-size:.7rem;color:var(--text-muted);font-weight:400">${ts['team'+seite].join(', ')}</div>
+      <div class="tb-wrap">
+        ${TB_REIHEN.map(n => {
+          const verbleibend = baum[n];
+          return `<div class="tb-row">${Array.from({length:TB_ANZAHL[n]},(_,i)=>`<div class="tb-tile ${i>=verbleibend?'done':'team-'+seite.toLowerCase()}">${n}</div>`).join('')}</div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  };
+
+  // Zahlenbuttons: zeige welche Zahlen noch verfügbar sind
+  const zahlenBtns = TB_REIHEN.map(n => {
+    const eigenHat = eigenBaum[n] > 0;
+    const gegnerHat = gegnerBaum[n] > 0;
+    const verfuegbar = eigenHat || gegnerHat;
+    const hinweis = !eigenHat && gegnerHat ? '→ Gegner' : '';
+    return `<button onclick="tippeBaum(${n})"
+      style="padding:8px 4px;border-radius:8px;border:2px solid;font-weight:800;font-size:.9rem;flex:1;
+             background:${eigenHat?aktiv==='A'?'#dbeafe':'#fee2e2':'#f8faff'};
+             border-color:${eigenHat?aktiv==='A'?'#3b82f6':'#ef4444':'#cbd5e1'};
+             color:${eigenHat?aktiv==='A'?'#1d4ed8':'#b91c1c':'#94a3b8'};
+             ${!verfuegbar?'opacity:.3;cursor:default':''}"
+      ${!verfuegbar?'disabled':''}>
+      ${n}${hinweis?`<br><span style="font-size:.6rem;font-weight:600">${hinweis}</span>`:''}
+    </button>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+      <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="teamSpielState=null;renderSpieleListe()">✕</button>
+    </div>
+    <div style="background:${aktiv==='A'?'#eff6ff':'#fff5f5'};border-radius:8px;padding:.5rem .75rem;margin-bottom:.75rem;font-size:.9rem;font-weight:700;color:${aktiv==='A'?'var(--primary)':'var(--danger)'}">
+      ${aktiv==='A'?'🔵':'🔴'} Team ${aktiv} wirft
+    </div>
+    <div style="display:flex;gap:.5rem;margin-bottom:.75rem">
+      ${renderBaumDisplay('A')}
+      ${renderBaumDisplay('B')}
+    </div>
+    <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem">Geworfene Zahl tippen:</div>
+    <div style="display:flex;gap:.3rem;flex-wrap:nowrap;overflow-x:auto">${zahlenBtns}</div>
+    <button onclick="tippeBaumPumpe()" style="margin-top:.5rem;width:100%;padding:10px;border-radius:8px;border:2px solid #f59e0b;background:#fef3c7;color:#b45309;font-weight:800;font-size:.95rem;cursor:pointer;">
+      💨 Pumpe (nichts getroffen) — €0,30
+    </button>
+    ${ts.letzterZug?`<div style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem;text-align:center;background:var(--bg);border-radius:6px;padding:.3rem">${ts.letzterZug}</div>`:''}`;
+}
+
+function tippeBaum(zahl) {
+  const ts = teamSpielState;
+  const aktiv = ts.aktivesTeam;
+  const eigenBaum = aktiv === 'A' ? ts.baumA : ts.baumB;
+  const gegnerBaum = aktiv === 'A' ? ts.baumB : ts.baumA;
+
+  // Eigene Gruppe noch verfügbar → eigenen Baum
+  if (eigenBaum[zahl] > 0) {
+    eigenBaum[zahl]--;
+    ts.letzterZug = `Team ${aktiv}: ${zahl} auf eigenem Baum ✓`;
+  } else if (gegnerBaum[zahl] > 0) {
+    // Eigene Gruppe leer → Gegner-Baum (hilft dem Gegner)
+    gegnerBaum[zahl]--;
+    ts.letzterZug = `Team ${aktiv}: eigene ${zahl}er leer → Gegner bekommt ${zahl} abgehakt`;
+  } else {
+    ts.letzterZug = `${zahl} ist auf beiden Bäumen schon komplett abgehakt.`;
+    return;
+  }
+
+  // Spielerwechsel
+  if (aktiv === 'A') {
+    ts.aktiverSpielerA = (ts.aktiverSpielerA || 0) + 1;
+    ts.aktivesTeam = 'B';
+  } else {
+    ts.aktiverSpielerB = (ts.aktiverSpielerB || 0) + 1;
+    ts.aktivesTeam = 'A';
+  }
+
+  // Gewinner prüfen
+  const totalA = Object.values(ts.baumA).reduce((s,v)=>s+v,0);
+  const totalB = Object.values(ts.baumB).reduce((s,v)=>s+v,0);
+  if (totalA === 0 || totalB === 0) {
+    const gewinner = totalA === 0 ? 'A' : 'B';
+    ts.phase = 'ergebnis';
+    ts.gewinner = gewinner;
+    ts.verliererSpieler = gewinner === 'A' ? ts.teamB : ts.teamA;
+  }
+
+  renderTeamSpiel();
+}
+
+function tippeBaumPumpe() {
+  const ts = teamSpielState;
+  const aktiv = ts.aktivesTeam;
+  const spieler = aktiv === 'A'
+    ? ts.teamA[ts.aktiverSpielerA % ts.teamA.length]
+    : ts.teamB[ts.aktiverSpielerB % ts.teamB.length];
+
+  ts.letzterZug = `Team ${aktiv}: Pumpe — bitte manuell eintragen`;
+
+  // Spielerwechsel
+  if (aktiv === 'A') {
+    ts.aktiverSpielerA = (ts.aktiverSpielerA || 0) + 1;
+    ts.aktivesTeam = 'B';
+  } else {
+    ts.aktiverSpielerB = (ts.aktiverSpielerB || 0) + 1;
+    ts.aktivesTeam = 'A';
+  }
+  renderTeamSpiel();
+}
+
+
+// ---- 6-TAGE-RENNEN ----
+const RENNEN_TAGE = ['Mo','Di','Mi','Do','Fr','Sa'];
+let rennenState = null;
+
+function starteRennen(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name).sort(() => Math.random() - .5);
+  // Strikt 2er-Teams, letzter Spieler bei ungerader Anzahl spielt solo
+  const teams = [];
+  for (let i = 0; i < spieler.length; i += 2) {
+    teams.push({ mitglieder: spieler.slice(i, i + 2), gesamtpunkte: 0, tagessiege: 0, tagesergebnisse: {} });
+  }
+  rennenState = {
+    spielId, teams,
+    anzahlVerliererTeams: vorauswahlVerlierer[spielId] || 1,
+    tag: 1,          // aktueller Tag 1-6
+    phase: 'teams',  // teams | wurf | tagesergebnis | ergebnis
+    // Während Würfen:
+    aktTeamIdx: 0,
+    aktWurfIdx: 0,       // 0 oder 1 — 2 Würfe pro Team
+    wurfeHeute: {},      // { teamIdx: [holzer1, holzer2] }
+    pinZustand: Array(9).fill(true),  // true = stehend, false = gefallen
+    pinAuswahl: []       // Indizes der in diesem Wurf ausgewählten Pins
+  };
+  renderRennen();
+}
+
+function renderRennen() {
+  const container = document.getElementById('spiele-liste');
+  const rs = rennenState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === rs.spielId);
+  if (!container) return;
+
+  // ── TEAMS-PHASE (Auslosung anzeigen) ──
+  if (rs.phase === 'teams') {
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} 6-Tage-Rennen — Auslosung</h3>
+        <button class="btn btn-ghost btn-sm" onclick="rennenState=null;renderSpieleListe()">✕</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.75rem;margin-bottom:1rem">
+        ${rs.teams.map((t, i) => `
+          <div style="background:${rennenTeamFarbe(i,'.15')};border:2px solid ${rennenTeamFarbe(i,'1')};border-radius:10px;padding:.75rem;text-align:center">
+            <div style="font-size:.85rem;font-weight:800;color:${rennenTeamFarbe(i,'1')};margin-bottom:.35rem">${rennenTeamLabel(t)}</div>
+            ${t.mitglieder.map(n => `<div style="font-size:.78rem;color:var(--text-muted)">${n}</div>`).join('')}
+          </div>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-full" onclick="rennenStarteTag()">▶ Tag 1 starten (Montag)</button>`;
+    return;
+  }
+
+  // ── WURF-PHASE ──
+  if (rs.phase === 'wurf') {
+    const tag = rs.tag;
+    const multi = tag;
+    const tagName = RENNEN_TAGE[tag - 1];
+    const wurfNr = rs.aktWurfIdx + 1;
+    const aktTeam = rs.teams[rs.aktTeamIdx];
+    const aktTeamName = rennenTeamLabel(aktTeam);
+
+    // Bisherige Würfe heute
+    const bisherige = rs.teams.map((t, ti) => {
+      const w = rs.wurfeHeute[ti];
+      if (!w || w.length === 0) return null;
+      const sum = w.reduce((a,b)=>a+b,0);
+      return { ti, label: rennenTeamLabel(t), würfe: w, sum };
+    }).filter(Boolean);
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Tag ${tag} — ${tagName} (×${multi})</h3>
+        <button class="btn btn-ghost btn-sm" onclick="rennenState=null;renderSpieleListe()">✕</button>
+      </div>
+
+      <!-- Gesamtstand -->
+      <div style="display:flex;gap:.4rem;overflow-x:auto;margin-bottom:.75rem;padding-bottom:.25rem">
+        ${rs.teams.map((t,i) => `
+          <div style="flex:0 0 auto;background:${rennenTeamFarbe(i,'.12')};border:1.5px solid ${rennenTeamFarbe(i,'1')};border-radius:8px;padding:.4rem .6rem;text-align:center;min-width:90px">
+            <div style="font-size:.65rem;font-weight:700;color:${rennenTeamFarbe(i,'1')}">${rennenTeamLabel(t)}</div>
+            <div style="font-weight:800;font-size:1rem">${t.gesamtpunkte}</div>
+            <div style="font-size:.6rem;color:var(--text-muted)">${t.tagessiege}× ⭕</div>
+          </div>`).join('')}
+      </div>
+
+      ${bisherige.length ? `
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.3rem">Heute bereits geworfen:</div>
+        ${bisherige.map(b => `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:.83rem;padding:.25rem 0;border-bottom:1px solid var(--border)">
+            <span style="font-weight:600;color:${rennenTeamFarbe(b.ti,'1')}">${b.label}</span>
+            <span>${b.würfe.join(' + ')} = <strong>${b.sum * multi} Pkt</strong> (${b.sum}×${multi})</span>
+          </div>`).join('')}
+      </div>` : ''}
+
+      <!-- Aktives Team -->
+      <div style="background:linear-gradient(135deg,${rennenTeamFarbe(rs.aktTeamIdx,'1')},${rennenTeamFarbe(rs.aktTeamIdx,'.7')});color:white;border-radius:10px;padding:.75rem 1rem;text-align:center;margin-bottom:.75rem">
+        <div style="font-size:.7rem;opacity:.8;margin-bottom:.2rem">JETZT WIRFT — Wurf ${wurfNr}/2</div>
+        <div style="font-size:1.3rem;font-weight:800">${aktTeamName}</div>
+        <div style="font-size:.72rem;opacity:.75;margin-top:.2rem">${tagName} ×${multi} · ${rs.pinAuswahl.length} ausgewählt</div>
+      </div>
+
+      <!-- Kegelfeld -->
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.5rem;text-align:center">
+        ${wurfNr === 1 ? 'Getroffene Pins antippen:' : 'Verbleibende Pins antippen:'}
+      </div>
+      ${renderPinfeld(rs.pinZustand, rs.pinAuswahl, 'rennenTogglePin')}
+
+      <button onclick="rennenBestaetigeWurf()"
+        style="margin-top:.75rem;width:100%;padding:12px;border-radius:8px;border:none;
+               background:${rs.pinAuswahl.length > 0 ? 'var(--success)' : 'var(--border)'};
+               color:${rs.pinAuswahl.length > 0 ? 'white' : 'var(--text-muted)'};
+               font-weight:800;font-size:1rem;cursor:pointer">
+        ${rs.pinAuswahl.length > 0 ? `✅ ${rs.pinAuswahl.length} Pin${rs.pinAuswahl.length>1?'s':''} bestätigen` : '💨 Pumpe (0 Pins)'}
+      </button>`;
+    return;
+  }
+
+  // ── TAGESERGEBNIS ──
+  if (rs.phase === 'tagesergebnis') {
+    const tag = rs.tag;
+    const multi = tag;
+    const tagName = RENNEN_TAGE[tag - 1];
+
+    // Tagespunkte berechnen (2 Würfe pro Team)
+    const tagespunkte = rs.teams.map((t, ti) => {
+      const wh = rs.wurfeHeute[ti] || [];
+      const holzer = wh.reduce((a,b)=>a+b,0);
+      return { teamIdx: ti, holzer, punkte: holzer * multi };
+    });
+    const maxPunkte = Math.max(...tagespunkte.map(tp => tp.punkte));
+    const sieger = tagespunkte.filter(tp => tp.punkte === maxPunkte);
+    const bonus = 2 * multi;
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Tag ${tag} — ${tagName} Ergebnis</h3>
+      </div>
+
+      ${tagespunkte.sort((a,b)=>b.punkte-a.punkte).map(tp => {
+        const t = rs.teams[tp.teamIdx];
+        const istSieger = sieger.some(s => s.teamIdx === tp.teamIdx);
+        return `<div style="background:${istSieger?'#dcfce7':rennenTeamFarbe(tp.teamIdx,'.08')};border:2px solid ${istSieger?'var(--success)':rennenTeamFarbe(tp.teamIdx,'1')};border-radius:10px;padding:.75rem;margin-bottom:.5rem">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <span style="font-weight:800;color:${rennenTeamFarbe(tp.teamIdx,'1')}">${rennenTeamLabel(t)}</span>
+            </div>
+            <div style="text-align:right">
+              <div style="font-weight:800;font-size:1.2rem">${tp.punkte} Pkt</div>
+              <div style="font-size:.7rem;color:var(--text-muted)">${tp.holzer} Hölzer × ${multi}</div>
+            </div>
+          </div>
+          ${istSieger ? `<div style="margin-top:.4rem;font-size:.82rem;font-weight:700;color:var(--success)">⭕ Tagessieger! +${bonus} Bonuspunkte (2×${multi})</div>` : ''}
+        </div>`;
+      }).join('')}
+
+      <button class="btn btn-primary btn-full" style="margin-top:.75rem" onclick="rennenNaechsterTag()">
+        ${rs.tag >= 6 ? '🏆 Endergebnis' : `▶ Tag ${rs.tag + 1} — ${RENNEN_TAGE[rs.tag]}`}
+      </button>`;
+    return;
+  }
+
+  // ── ENDERGEBNIS ──
+  if (rs.phase === 'ergebnis') {
+    const rangliste = [...rs.teams].map((t,i) => ({...t, idx:i})).sort((a,b)=>b.gesamtpunkte-a.gesamtpunkte);
+    const anzV = Math.min(rs.anzahlVerliererTeams || 1, rangliste.length - 1);
+    const verlierer = rangliste.slice(rangliste.length - anzV).map(t => t.mitglieder).flat();
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} 6-Tage-Rennen — Endergebnis</h3>
+      </div>
+
+      ${rangliste.map((t, rang) => {
+        const istSieger = rang < rangliste.length - anzV;
+        return `<div style="background:${istSieger?'#dcfce7':'#fee2e2'};border-radius:10px;padding:.875rem;margin-bottom:.5rem;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="font-size:.8rem;font-weight:700;margin-bottom:.2rem">${istSieger?'🏆':'😬'} Rang ${rang+1}</div>
+            <div style="font-weight:800;font-size:1rem;color:${rennenTeamFarbe(t.idx,'1')}">${rennenTeamLabel(t)}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);margin-top:.15rem">${t.tagessiege}× Tagessieger ⭕</div>
+          </div>
+          <div style="font-weight:800;font-size:1.4rem;color:${istSieger?'var(--success)':'var(--danger)'}">${t.gesamtpunkte}</div>
+        </div>`;
+      }).join('')}
+
+      <!-- Tagesübersicht -->
+      <details style="margin-top:.75rem">
+        <summary style="cursor:pointer;font-size:.82rem;font-weight:600;color:var(--text-muted)">📊 Tagesübersicht</summary>
+        <div style="margin-top:.5rem;font-size:.8rem">
+          ${rs.teams.map((t,ti) => `
+            <div style="margin-bottom:.5rem">
+              <div style="font-weight:700;margin-bottom:.25rem;color:${rennenTeamFarbe(ti,'1')}">Team ${ti+1} — ${t.mitglieder.join(' & ')}</div>
+              ${Object.entries(t.tagesergebnisse).map(([d, tp]) =>
+                `<div style="display:flex;justify-content:space-between;padding:.15rem 0;border-bottom:1px solid var(--border)">
+                  <span>${RENNEN_TAGE[d-1]} (×${d})</span>
+                  <span>${tp.punkte} Pkt ${tp.sieger?'⭕':''}</span>
+                </div>`
+              ).join('')}
+            </div>`).join('')}
+        </div>
+      </details>
+
+      <div style="background:#fee2e2;border-radius:8px;padding:.75rem;margin:1rem 0;font-size:.875rem">
+        <strong>${verlierer.join(', ')} bekommen je 1× Verl. Spiel</strong>
+      </div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="bestaetigeRennenErgebnis()">✅ Strafen eintragen</button>
+        <button class="btn btn-ghost" onclick="rennenState=null;renderSpieleListe()">Fertig</button>
+      </div>`;
+  }
+}
+
+// Diamant-Layout: Reihen von oben (hinten) nach unten (vorne)
+// Pin-Nummern 1-9, Indizes 0-8
+// Reihe 1: Pin 9 (idx 8)
+// Reihe 2: Pin 7 (idx 6), Pin 8 (idx 7)
+// Reihe 3: Pin 4 (idx 3), Pin 5 (idx 4), Pin 6 (idx 5)
+// Reihe 4: Pin 2 (idx 1), Pin 3 (idx 2)
+// Reihe 5: Pin 1 (idx 0)
+const KEGEL_REIHEN = [[8], [6,7], [3,4,5], [1,2], [0]];
+
+function renderPinfeld(pinZustand, pinAuswahl, callbackFn) {
+  const PIN_SIZE = 52;
+  const GAP = 10;
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:${GAP}px;padding:.5rem 0;user-select:none">
+    ${KEGEL_REIHEN.map(reihe => `
+      <div style="display:flex;gap:${GAP}px;justify-content:center">
+        ${reihe.map(idx => {
+          const stehend = pinZustand[idx];
+          const ausgewaehlt = pinAuswahl.includes(idx);
+          const num = idx + 1;
+          let bg, border, color, opacity, cursor;
+          if (!stehend) {
+            // Gefallen — grau durchgestrichen
+            bg = '#e2e8f0'; border = '#cbd5e1'; color = '#94a3b8'; opacity = '.5'; cursor = 'default';
+          } else if (ausgewaehlt) {
+            // Ausgewählt (wird getroffen)
+            bg = '#dc2626'; border = '#b91c1c'; color = 'white'; opacity = '1'; cursor = 'pointer';
+          } else {
+            // Stehend, nicht ausgewählt
+            bg = 'white'; border = '#3b82f6'; color = '#1d4ed8'; opacity = '1'; cursor = 'pointer';
+          }
+          return `<button
+            onclick="${callbackFn}(${idx})"
+            ${!stehend ? 'disabled' : ''}
+            style="width:${PIN_SIZE}px;height:${PIN_SIZE}px;border-radius:50%;border:3px solid ${border};
+                   background:${bg};color:${color};font-weight:800;font-size:1.1rem;
+                   opacity:${opacity};cursor:${cursor};position:relative;
+                   display:flex;align-items:center;justify-content:center;
+                   box-shadow:${ausgewaehlt?'0 0 0 3px rgba(220,38,38,.3)':stehend?'0 2px 4px rgba(0,0,0,.12)':'none'};
+                   transition:all .1s;-webkit-tap-highlight-color:transparent">
+            ${!stehend ? `<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:#94a3b8">✕</span>` : num}
+          </button>`;
+        }).join('')}
+      </div>`).join('')}
+  </div>`;
+}
+
+function rennenTeamLabel(team) {
+  // "Nachname/Nachname" — letztes Wort jedes Namens
+  return team.mitglieder.map(n => n.split(' ').pop()).join('/');
+}
+
+function rennenTeamFarbe(idx, alpha) {
+  const farben = ['#2563eb','#dc2626','#16a34a','#d97706','#7c3aed','#0891b2'];
+  const hex = farben[idx % farben.length];
+  if (alpha === '1') return hex;
+  // Approximate rgba via hex with opacity in background
+  const map = {'.15':'26','.12':'1f','.08':'14','.7':'b3'};
+  return hex + (map[alpha] || '26');
+}
+
+function rennenStarteTag() {
+  const rs = rennenState;
+  rs.phase = 'wurf';
+  rs.aktTeamIdx = 0;
+  rs.aktWurfIdx = 0;
+  rs.wurfeHeute = {};
+  rs.pinZustand = Array(9).fill(true);
+  rs.pinAuswahl = [];
+  renderRennen();
+}
+
+function rennenTogglePin(idx) {
+  const rs = rennenState;
+  if (!rs.pinZustand[idx]) return; // bereits gefallen → nicht anklickbar
+  const pos = rs.pinAuswahl.indexOf(idx);
+  if (pos === -1) rs.pinAuswahl.push(idx);
+  else rs.pinAuswahl.splice(pos, 1);
+  renderRennen();
+}
+
+function rennenBestaetigeWurf() {
+  const rs = rennenState;
+  const teamIdx = rs.aktTeamIdx;
+  const holzer = rs.pinAuswahl.length;
+
+  if (!rs.wurfeHeute[teamIdx]) rs.wurfeHeute[teamIdx] = [];
+  rs.wurfeHeute[teamIdx].push(holzer);
+
+  // Ausgewählte Pins fallen lassen
+  rs.pinAuswahl.forEach(idx => { rs.pinZustand[idx] = false; });
+  rs.pinAuswahl = [];
+
+  if (rs.aktWurfIdx < 1) {
+    rs.aktWurfIdx++;
+  } else {
+    // Team fertig → nächstes Team
+    rs.aktWurfIdx = 0;
+    rs.pinZustand = Array(9).fill(true); // frische Pins für nächstes Team
+    if (rs.aktTeamIdx < rs.teams.length - 1) {
+      rs.aktTeamIdx++;
+    } else {
+      rs.phase = 'tagesergebnis';
+    }
+  }
+  renderRennen();
+}
+
+function rennenNaechsterTag() {
+  const rs = rennenState;
+  const tag = rs.tag;
+  const multi = tag;
+
+  // Tagespunkte verbuchen
+  const tagespunkte = rs.teams.map((t, ti) => {
+    const wh = rs.wurfeHeute[ti] || {};
+    const holzer = (wh || []).reduce((a,b)=>a+b,0);
+    return { teamIdx: ti, holzer, punkte: holzer * multi };
+  });
+  const maxPunkte = Math.max(...tagespunkte.map(tp => tp.punkte));
+  const bonus = 2 * multi;
+
+  tagespunkte.forEach(tp => {
+    const t = rs.teams[tp.teamIdx];
+    const istSieger = tp.punkte === maxPunkte;
+    const gesamtHeute = tp.punkte + (istSieger ? bonus : 0);
+    t.gesamtpunkte += gesamtHeute;
+    if (istSieger) t.tagessiege++;
+    t.tagesergebnisse[tag] = { punkte: gesamtHeute, sieger: istSieger };
+  });
+
+  if (rs.tag >= 6) {
+    rs.phase = 'ergebnis';
+  } else {
+    rs.tag++;
+    rennenStarteTag();
+    return;
+  }
+  renderRennen();
+}
+
+function bestaetigeRennenErgebnis() {
+  const rs = rennenState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === rs.spielId);
+  const rangliste = [...rs.teams].map((t,i) => ({...t,idx:i})).sort((a,b)=>b.gesamtpunkte-a.gesamtpunkte);
+  const anzV = Math.min(rs.anzahlVerliererTeams || 1, rangliste.length - 1);
+  const verlierer = rangliste.slice(rangliste.length - anzV).map(t => t.mitglieder).flat();
+  if (!verlierer.length) return;
+
+  verlierer.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel.name})`));
+  rennenState = null;
+  renderSpieleListe();
+  alert(`✅ ${verlierer.join(', ')} bekommen je 1× Verl. Spiel.`);
+}
+
+
+// ---- BUS BAUEN ----
+let busBauenState = null;
+
+function busFarbe(zahl) {
+  const f = ['#2563eb','#dc2626','#16a34a','#d97706','#7c3aed','#0891b2','#be185d','#0d9488','#ea580c'];
+  return f[(zahl - 1) % f.length];
+}
+
+function starteBusBauen(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  busBauenState = {
+    spielId, spieler,
+    phase: 'zuweisung',
+    zuweisung: {},       // spielerName → busnummer
+    reifen: {},          // busnummer → count
+    zuweisungsIdx: 0,
+    aktWurferIdx: 0,
+    letzterWurf: null,
+    gewinnerBus: null
+  };
+  renderBusBauen();
+}
+
+function renderBusBauen() {
+  const container = document.getElementById('spiele-liste');
+  const bs = busBauenState;
+  if (!bs || !container) return;
+  const spiel = SPIELE_KATALOG.find(s => s.id === bs.spielId);
+
+  // Busse (nur belegte) sortiert
+  const busNummern = [...new Set(Object.values(bs.zuweisung))].sort((a,b)=>a-b);
+
+  const cols = busNummern.length <= 4 ? busNummern.length : Math.min(5, Math.ceil(busNummern.length / 2));
+
+  const renderBusGrid = (highlight) => `
+    <div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:.5rem">
+      ${busNummern.map(n => {
+        const sp = bs.spieler.filter(p => bs.zuweisung[p] === n);
+        const reifen = bs.reifen[n] || 0;
+        const istWinner = highlight && bs.gewinnerBus === n;
+        const farbe = busFarbe(n);
+        const namen = sp.map(p => p.split(' ').pop()).join(' · ') || '—';
+        const tires = Array.from({length:6},(_,i) =>
+          `<div style="aspect-ratio:1;border-radius:50%;background:${i<reifen?farbe:'white'};border:2px solid ${i<reifen?farbe:'#cbd5e1'}"></div>`
+        ).join('');
+        return `<div style="border-radius:12px;overflow:hidden;border:2.5px solid ${farbe};background:${istWinner?'#f0fdf4':'white'};${istWinner?'box-shadow:0 0 0 3px rgba(22,163,74,.4)':''}">
+          <div style="background:${farbe};padding:.4rem .3rem;text-align:center">
+            <div style="font-size:.7rem;opacity:.8;color:white;margin-bottom:.1rem">🚌</div>
+            <div style="font-weight:900;font-size:1.4rem;color:white;line-height:1">${n}</div>
+          </div>
+          <div style="padding:.35rem .3rem;text-align:center;font-size:.68rem;color:var(--text-muted);min-height:1.8rem;line-height:1.35;word-break:break-word">${namen}</div>
+          <div style="padding:.3rem .4rem;background:#f8fafc;display:grid;grid-template-columns:repeat(3,1fr);gap:3px">
+            ${tires}
+          </div>
+          <div style="text-align:center;padding:.25rem .3rem;font-size:.8rem;font-weight:800;color:${istWinner?'var(--success)':farbe};background:#f8fafc">
+            ${istWinner ? '🏆' : `${reifen}/6`}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  // ── ZUWEISUNG ──
+  if (bs.phase === 'zuweisung') {
+    const spieler = bs.spieler[bs.zuweisungsIdx];
+    const zugewiesene = bs.spieler.slice(0, bs.zuweisungsIdx);
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Bus bauen — Busbesetzung</h3>
+        <button class="btn btn-ghost btn-sm" onclick="busBauenState=null;renderSpieleListe()">✕</button>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:.4rem .75rem;font-size:.82rem;margin-bottom:.75rem;display:flex;justify-content:space-between">
+        <span>Spieler ${bs.zuweisungsIdx+1} / ${bs.spieler.length}</span>
+        <span style="color:var(--text-muted)">Zahl = Busnummer</span>
+      </div>
+
+      ${zugewiesene.length > 0 && busNummern.length > 0 ? `
+      <div style="margin-bottom:.75rem">${renderBusGrid(false)}</div>` : ''}
+
+      <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);color:white;border-radius:10px;padding:.75rem 1rem;text-align:center;margin-bottom:.75rem">
+        <div style="font-size:.7rem;opacity:.8;margin-bottom:.15rem">JETZT WIRFT</div>
+        <div style="font-size:1.3rem;font-weight:800">${spieler}</div>
+      </div>
+
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.4rem">Geworfene Zahl → Busnummer:</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem">
+        ${[1,2,3,4,5,6,7,8,9].map(n =>
+          `<button onclick="busBauenZuweisen(${n})"
+            style="padding:14px;border-radius:8px;border:2.5px solid ${busFarbe(n)};
+                   background:white;color:${busFarbe(n)};font-weight:800;font-size:1.2rem;cursor:pointer">${n}</button>`
+        ).join('')}
+      </div>`;
+    return;
+  }
+
+  // ── SPIEL ──
+  if (bs.phase === 'spiel') {
+    const werfer = bs.spieler[bs.aktWurferIdx % bs.spieler.length];
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Bus bauen</h3>
+        <button class="btn btn-ghost btn-sm" onclick="busBauenState=null;renderSpieleListe()">✕</button>
+      </div>
+
+      <!-- Busse -->
+      <div style="margin-bottom:.75rem">${renderBusGrid(false)}</div>
+
+      ${bs.letzterWurf !== null ? `
+      <div style="background:var(--bg);border-radius:8px;padding:.35rem .75rem;font-size:.82rem;text-align:center;margin-bottom:.5rem;color:var(--text-muted)">
+        ${bs.letzterWurf.text}
+      </div>` : ''}
+
+      <!-- Aktueller Werfer -->
+      <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);color:white;border-radius:10px;padding:.75rem 1rem;text-align:center;margin-bottom:.75rem">
+        <div style="font-size:.7rem;opacity:.8;margin-bottom:.15rem">JETZT WIRFT</div>
+        <div style="font-size:1.3rem;font-weight:800">${werfer}</div>
+      </div>
+
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.4rem">Geworfene Zahl tippen:</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem">
+        ${[1,2,3,4,5,6,7,8,9].map(n => {
+          const hatBus = bs.reifen[n] !== undefined;
+          return `<button onclick="busBauenWurf(${n})"
+            style="padding:14px;border-radius:8px;border:2.5px solid ${hatBus?busFarbe(n):'var(--border)'};
+                   background:${hatBus?'white':'var(--bg)'};color:${hatBus?busFarbe(n):'var(--text-muted)'};
+                   font-weight:800;font-size:1.2rem;cursor:pointer;
+                   ${hatBus?'':'opacity:.5'}">${n}</button>`;
+        }).join('')}
+      </div>
+      <button onclick="busBauenWurf(0)" style="margin-top:.5rem;width:100%;padding:10px;border-radius:8px;border:2px solid #f59e0b;background:#fef3c7;color:#b45309;font-weight:800;font-size:.95rem;cursor:pointer;">
+        💨 Pumpe — kein Reifen
+      </button>`;
+    return;
+  }
+
+  // ── ERGEBNIS ──
+  if (bs.phase === 'ergebnis') {
+    const gewinnerSpieler = bs.spieler.filter(p => bs.zuweisung[p] === bs.gewinnerBus);
+    const verlierer = bs.spieler.filter(p => bs.zuweisung[p] !== bs.gewinnerBus);
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Bus bauen — Ergebnis</h3>
+      </div>
+
+      <div style="margin-bottom:1rem">${renderBusGrid(true)}</div>
+
+      <div style="background:#dcfce7;border-radius:8px;padding:.75rem;margin-bottom:.5rem">
+        <div style="font-size:.9rem;font-weight:800;color:var(--success)">🏆 Bus ${bs.gewinnerBus} gewinnt!</div>
+        <div style="font-size:.85rem;margin-top:.2rem">${gewinnerSpieler.join(', ')}</div>
+      </div>
+      ${verlierer.length ? `
+      <div style="background:#fee2e2;border-radius:8px;padding:.75rem;margin-bottom:1rem">
+        <strong>${verlierer.join(', ')} bekommen je 1× Verl. Spiel</strong>
+      </div>` : ''}
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        ${verlierer.length ? `<button class="btn btn-primary" onclick="bestaetigeBusBauen()">✅ Strafen eintragen</button>` : ''}
+        <button class="btn btn-ghost" onclick="busBauenState=null;renderSpieleListe()">Fertig</button>
+      </div>`;
+  }
+}
+
+function busBauenZuweisen(zahl) {
+  const bs = busBauenState;
+  const spieler = bs.spieler[bs.zuweisungsIdx];
+  bs.zuweisung[spieler] = zahl;
+  if (bs.reifen[zahl] === undefined) bs.reifen[zahl] = 0;
+  bs.zuweisungsIdx++;
+  if (bs.zuweisungsIdx >= bs.spieler.length) {
+    bs.phase = 'spiel';
+  }
+  renderBusBauen();
+}
+
+function busBauenWurf(zahl) {
+  const bs = busBauenState;
+  if (zahl === 0) {
+    bs.letzterWurf = { text: '💨 Pumpe — kein Reifen' };
+  } else if (bs.reifen[zahl] !== undefined) {
+    bs.reifen[zahl]++;
+    bs.letzterWurf = { text: `🚌 Bus ${zahl} bekommt Reifen Nr. ${bs.reifen[zahl]}!` };
+    if (bs.reifen[zahl] >= 6) {
+      bs.gewinnerBus = zahl;
+      bs.phase = 'ergebnis';
+      renderBusBauen();
+      return;
+    }
+  } else {
+    bs.letzterWurf = { text: `${zahl} — kein Bus mit dieser Nummer` };
+  }
+  bs.aktWurferIdx++;
+  renderBusBauen();
+}
+
+function bestaetigeBusBauen() {
+  const bs = busBauenState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === bs.spielId);
+  const verlierer = bs.spieler.filter(p => bs.zuweisung[p] !== bs.gewinnerBus);
+  if (!verlierer.length) return;
+
+  verlierer.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel.name})`));
+  busBauenState = null;
+  renderSpieleListe();
+  alert(`✅ ${verlierer.join(', ')} bekommen je 1× Verl. Spiel.`);
+}
+
+
+// ---- MITEINANDER ----
+let miteinanderState = null;
+
+function starteMiteinander(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  // Shuffle
+  const gemischt = [...spieler].sort(() => Math.random() - .5);
+  miteinanderState = {
+    spielId,
+    spieler: gemischt,
+    anzahlVerlierer: vorauswahlVerlierer[spielId] || 1,
+    runden: gemischt.length,
+    aktuelleRunde: 1,
+    aktuellerIdx: 0,
+    wurfeProRunde: {},
+    punkte: Object.fromEntries(gemischt.map(n => [n, 0])),
+    phase: 'wurf'
+  };
+  const container = document.getElementById('spiele-liste');
+  renderMiteinander(container);
+}
+
+function renderMiteinander(container) {
+  if (!container) container = document.getElementById('spiele-liste');
+  const ms = miteinanderState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ms.spielId);
+
+  if (ms.phase === 'wurf') {
+    const spieler = ms.spieler[ms.aktuellerIdx];
+    const rundeWuerfe = ms.wurfeProRunde[ms.aktuelleRunde] || {};
+    const geworfenVon = Object.entries(rundeWuerfe);
+
+    const zahlenBtns = [1,2,3,4,5,6,7,8,9].map(n =>
+      `<button onclick="miteinanderWurf(${n})"
+        style="padding:10px 4px;border-radius:8px;border:2px solid var(--primary);background:#dbeafe;
+               color:#1d4ed8;font-weight:800;font-size:1rem;flex:1;cursor:pointer">${n}</button>`
+    ).join('');
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+        <button class="btn btn-ghost btn-sm" onclick="miteinanderState=null;renderSpieleListe()">✕</button>
+      </div>
+      <div style="background:var(--bg);border-radius:8px;padding:.5rem .75rem;margin-bottom:.75rem;display:flex;justify-content:space-between;font-size:.82rem;font-weight:600">
+        <span>Runde ${ms.aktuelleRunde} / ${ms.runden}</span>
+        <span>Spieler ${ms.aktuellerIdx + 1} / ${ms.spieler.length}</span>
+      </div>
+
+      <!-- Bisherige Würfe dieser Runde -->
+      ${geworfenVon.length > 0 ? `
+      <div style="margin-bottom:.75rem">
+        <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem">Bereits geworfen:</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.3rem">
+          ${geworfenVon.map(([name, zahl]) =>
+            `<span style="background:${zahl===0?'var(--bg)':'#dbeafe'};border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:.82rem;font-weight:600">${name}: ${zahl===0?'💨':zahl}</span>`
+          ).join('')}
+        </div>
+      </div>` : ''}
+
+      <!-- Aktueller Spieler -->
+      <div style="background:linear-gradient(135deg,#1e3a5f,#2563eb);color:white;border-radius:10px;padding:1rem;text-align:center;margin-bottom:.75rem">
+        <div style="font-size:.72rem;opacity:.8;margin-bottom:.25rem">JETZT WIRFT</div>
+        <div style="font-size:1.4rem;font-weight:800">${spieler}</div>
+      </div>
+
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem">Geworfene Zahl tippen:</div>
+      <div style="display:flex;gap:.3rem">${zahlenBtns}</div>
+      <button onclick="miteinanderWurf(0)" style="margin-top:.5rem;width:100%;padding:10px;border-radius:8px;border:2px solid #f59e0b;background:#fef3c7;color:#b45309;font-weight:800;font-size:.95rem;cursor:pointer;">
+        💨 Pumpe (0 Punkte)
+      </button>`;
+  }
+
+  if (ms.phase === 'rundenauswertung') {
+    const rundeWuerfe = ms.wurfeProRunde[ms.aktuelleRunde];
+    // Gruppiere nach Zahl
+    const gruppen = {};
+    Object.entries(rundeWuerfe).forEach(([name, zahl]) => {
+      if (!gruppen[zahl]) gruppen[zahl] = [];
+      gruppen[zahl].push(name);
+    });
+
+    const rundenPunkte = {};
+    Object.entries(gruppen).forEach(([zahl, spieler]) => {
+      const z = parseInt(zahl);
+      const punkte = z === 0 ? 0 : z * spieler.length;
+      spieler.forEach(n => { rundenPunkte[n] = punkte; });
+    });
+
+    const auswertungRows = Object.entries(gruppen).map(([zahl, spieler]) => {
+      const z = parseInt(zahl);
+      const punkte = z === 0 ? 0 : z * spieler.length;
+      const istPartner = spieler.length > 1;
+      return `<div style="background:${istPartner?'#dcfce7':z===0?'var(--bg)':'#eff6ff'};border-radius:8px;padding:.5rem .75rem;margin-bottom:.35rem;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-weight:600;font-size:.9rem">${spieler.join(' + ')} ${istPartner?'🤝':z===0?'💨':''}</span>
+        <span style="font-weight:800;color:${z===0?'var(--text-muted)':'var(--success)'}">${z===0?'—':'+'+punkte}</span>
+      </div>`;
+    }).join('');
+
+    const istLetzteRunde = ms.aktuelleRunde >= ms.runden;
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Runde ${ms.aktuelleRunde} Ergebnis</h3>
+        <button class="btn btn-ghost btn-sm" onclick="miteinanderState=null;renderSpieleListe()">✕</button>
+      </div>
+      <div style="margin-bottom:.75rem">${auswertungRows}</div>
+
+      <!-- Zwischenstand -->
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem">Zwischenstand:</div>
+      ${ms.spieler.slice().sort((a,b) => ms.punkte[b]-ms.punkte[a]).map((name, i) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:.4rem .5rem;border-bottom:1px solid var(--border)">
+          <span style="font-weight:600;font-size:.88rem">${i+1}. ${name}</span>
+          <span style="font-weight:800;color:var(--primary)">${ms.punkte[name]} Pkt</span>
+        </div>`
+      ).join('')}
+
+      <button class="btn btn-primary btn-full" style="margin-top:1rem" onclick="miteinanderNaechsteRunde()">
+        ${istLetzteRunde ? '🏆 Ergebnis anzeigen' : '▶ Nächste Runde'}
+      </button>`;
+
+    // Punkte werden in miteinanderNaechsteRunde eingetragen (nicht hier, um Doppelzählung zu vermeiden)
+    ms._rundenPunkteAusstehend = rundenPunkte;
+  }
+
+  if (ms.phase === 'ergebnis') {
+    const rangliste = ms.spieler.slice().sort((a,b) => ms.punkte[b]-ms.punkte[a]);
+    const anzahl = ms.anzahlVerlierer;
+    const verlierer = rangliste.slice(rangliste.length - anzahl);
+
+    container.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} Endergebnis</h3>
+        <button class="btn btn-ghost btn-sm" onclick="miteinanderState=null;renderSpieleListe()">✕</button>
+      </div>
+      ${rangliste.map((name, i) => {
+        const istSieger = i === 0;
+        const istVerlierer = verlierer.includes(name);
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:.6rem .75rem;border-radius:8px;margin-bottom:.35rem;background:${istSieger?'#dcfce7':istVerlierer?'#fee2e2':'var(--bg)'}">
+          <span style="font-weight:700">${istSieger?'🏆':istVerlierer?'😬':'  '} ${i+1}. ${name}</span>
+          <span style="font-weight:800;font-size:1.1rem;color:${istSieger?'var(--success)':istVerlierer?'var(--danger)':'var(--text)'}">${ms.punkte[name]} Pkt</span>
+        </div>`;
+      }).join('')}
+      <div style="background:#fee2e2;border-radius:8px;padding:.75rem;margin:1rem 0;font-size:.875rem">
+        <strong>${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel</strong>
+      </div>
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="bestaetigeMiteinanderErgebnis()">✅ Strafen eintragen</button>
+        <button class="btn btn-ghost" onclick="miteinanderState=null;renderSpieleListe()">Fertig</button>
+      </div>`;
+  }
+}
+
+function miteinanderWurf(zahl) {
+  const ms = miteinanderState;
+  if (!ms.wurfeProRunde[ms.aktuelleRunde]) ms.wurfeProRunde[ms.aktuelleRunde] = {};
+  ms.wurfeProRunde[ms.aktuelleRunde][ms.spieler[ms.aktuellerIdx]] = zahl;
+  ms.aktuellerIdx++;
+
+  if (ms.aktuellerIdx >= ms.spieler.length) {
+    // Alle haben geworfen → Rundenauswertung
+    ms.phase = 'rundenauswertung';
+  }
+  renderMiteinander();
+}
+
+function miteinanderNaechsteRunde() {
+  const ms = miteinanderState;
+  // Ausstehende Punkte eintragen
+  if (ms._rundenPunkteAusstehend) {
+    Object.entries(ms._rundenPunkteAusstehend).forEach(([name, p]) => { ms.punkte[name] += p; });
+    ms._rundenPunkteAusstehend = null;
+  }
+  if (ms.aktuelleRunde >= ms.runden) {
+    ms.phase = 'ergebnis';
+  } else {
+    ms.aktuelleRunde++;
+    ms.aktuellerIdx = 0;
+    ms.phase = 'wurf';
+  }
+  renderMiteinander();
+}
+
+function bestaetigeMiteinanderErgebnis() {
+  const ms = miteinanderState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ms.spielId);
+  const rangliste = ms.spieler.slice().sort((a,b) => ms.punkte[b]-ms.punkte[a]);
+  const verlierer = rangliste.slice(rangliste.length - ms.anzahlVerlierer);
+  if (!verlierer.length) return;
+
+  verlierer.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel.name})`));
+  miteinanderState = null;
+  renderSpieleListe();
+  alert(`✅ ${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel.`);
+}
+
+
+// ---- BIS 100 ----
+const B100_SCHNAPSZAHLEN = new Set([11,22,33,44,55,66,77,88,99]);
+
+function starteBis100() {
+  const ts = teamSpielState;
+  ts.phase = 'bis100';
+  ts.aktivesTeam = 'A';
+  ts.punkteA = 0;
+  ts.punkteB = 0;
+  ts.letzterZug = null;
+  renderTeamSpiel();
+}
+
+function renderBis100() {
+  const ts = teamSpielState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ts.spielId);
+  const container = document.getElementById('spiele-liste');
+  const aktiv = ts.aktivesTeam;
+
+  const zahlenBtns = [1,2,3,4,5,6,7,8,9].map(n =>
+    `<button onclick="bis100Wurf(${n})"
+      style="padding:10px 4px;border-radius:8px;border:2px solid ${aktiv==='A'?'#3b82f6':'#ef4444'};
+             background:${aktiv==='A'?'#dbeafe':'#fee2e2'};
+             color:${aktiv==='A'?'#1d4ed8':'#b91c1c'};
+             font-weight:800;font-size:1rem;flex:1;cursor:pointer">${n}</button>`
+  ).join('');
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+      <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="teamSpielState=null;renderSpieleListe()">✕</button>
+    </div>
+
+    <!-- Scoreboard -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:.75rem">
+      ${['A','B'].map(t => {
+        const punkte = ts['punkte'+t];
+        const istAktiv = aktiv === t;
+        const progress = Math.min(punkte / 100 * 100, 100);
+        return `<div style="background:${istAktiv?`linear-gradient(135deg,${t==='A'?'#1e3a5f,#2563eb':'#7f1d1d,#dc2626'})`:'var(--bg)'};color:${istAktiv?'white':'var(--text)'};border-radius:10px;padding:.75rem;text-align:center">
+          <div style="font-size:.72rem;font-weight:700;opacity:${istAktiv?'.8':'1'};margin-bottom:.25rem">TEAM ${t} ${istAktiv?'▶':''}</div>
+          <div style="font-weight:800;font-size:2rem;line-height:1">${punkte}</div>
+          <div style="font-size:.65rem;margin-bottom:.3rem;opacity:.75">Punkte</div>
+          <div style="background:rgba(0,0,0,.15);border-radius:4px;height:6px;overflow:hidden">
+            <div style="background:${istAktiv?'rgba(255,255,255,.7)':'var(--primary)'};width:${progress}%;height:100%;border-radius:4px;transition:width .3s"></div>
+          </div>
+          <div style="font-size:.65rem;margin-top:.25rem;opacity:.7">${ts['team'+t].join(', ')}</div>
+        </div>`;
+      }).join('')}
+    </div>
+
+    <div style="background:${aktiv==='A'?'#eff6ff':'#fff5f5'};border-radius:8px;padding:.5rem .75rem;margin-bottom:.75rem;font-size:.9rem;font-weight:700;color:${aktiv==='A'?'var(--primary)':'var(--danger)'}">
+      ${aktiv==='A'?'🔵':'🔴'} Team ${aktiv} wirft
+    </div>
+
+    <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);margin-bottom:.35rem">Geworfene Zahl tippen:</div>
+    <div style="display:flex;gap:.3rem">${zahlenBtns}</div>
+    <button onclick="bis100Pumpe()" style="margin-top:.5rem;width:100%;padding:10px;border-radius:8px;border:2px solid #f59e0b;background:#fef3c7;color:#b45309;font-weight:800;font-size:.95rem;cursor:pointer;">
+      💨 Pumpe (0 Punkte)
+    </button>
+    ${ts.letzterZug ? `<div style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem;text-align:center;background:var(--bg);border-radius:6px;padding:.3rem">${ts.letzterZug}</div>` : ''}`;
+}
+
+function bis100Wurf(zahl) {
+  const ts = teamSpielState;
+  const aktiv = ts.aktivesTeam;
+  const key = 'punkte' + aktiv;
+  const neu = ts[key] + zahl;
+
+  if (B100_SCHNAPSZAHLEN.has(neu)) {
+    ts[key] = 0;
+    ts.letzterZug = `Team ${aktiv}: ${neu} — Schnapszahl! Zurück auf 0 💥`;
+  } else if (neu >= 100) {
+    ts[key] = neu;
+    ts.phase = 'ergebnis';
+    ts.gewinner = aktiv;
+    ts.verliererSpieler = aktiv === 'A' ? ts.teamB : ts.teamA;
+    renderTeamSpiel();
+    return;
+  } else {
+    ts[key] = neu;
+    ts.letzterZug = `Team ${aktiv}: +${zahl} → ${neu} Punkte`;
+  }
+
+  ts.aktivesTeam = aktiv === 'A' ? 'B' : 'A';
+  renderTeamSpiel();
+}
+
+function bis100Pumpe() {
+  const ts = teamSpielState;
+  const aktiv = ts.aktivesTeam;
+  ts.letzterZug = `Team ${aktiv}: Pumpe — 0 Punkte`;
+  ts.aktivesTeam = aktiv === 'A' ? 'B' : 'A';
+  renderTeamSpiel();
+}
+
+
+// ---- BERG & TAL ----
+let btState = null;
+
+function starteBergTal(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  const gemischt = [...spieler].sort(() => Math.random() - .5);
+  btState = {
+    spielId,
+    anzahlVerlierer: vorauswahlVerlierer[spielId] || 1,
+    spieler: gemischt,
+    wuerfe: Object.fromEntries(gemischt.map(n => [n, []])),
+    aktuellerIdx: 0,
+    aktuelleRunde: 1,  // throw round 1–10
+    phase: 'reihenfolge'
+  };
+  renderBergTal();
+}
+
+function btWurf(zahl) {
+  const bs = btState;
+  const spieler = bs.spieler[bs.aktuellerIdx];
+  bs.wuerfe[spieler].push(zahl);
+
+  bs.aktuellerIdx++;
+  if (bs.aktuellerIdx >= bs.spieler.length) {
+    bs.aktuellerIdx = 0;
+    bs.aktuelleRunde++;
+    if (bs.aktuelleRunde > 10) bs.phase = 'ergebnis';
+  }
+  renderBergTal();
+}
+
+function btPunkte(spielerName) {
+  const wuerfe = (btState.wuerfe[spielerName] || []);
+  return wuerfe.reduce((sum, w, i) => {
+    if (i < 5) return sum + (w === 'pumpe' ? 0 : w);   // Berg: add
+    else        return sum - (w === 'pumpe' ? 10 : w);  // Tal: subtract (Pumpe = -10)
+  }, 0);
+}
+
+function btWurfLabel(w) { return w === 'pumpe' ? '0' : w; }
+
+function btStrafenEintragen() {
+  try {
+    if (!btState) { alert('Fehler: Spielstatus nicht gefunden.'); return; }
+    const bs = btState;
+    const spiel = SPIELE_KATALOG.find(s => s.id === bs.spielId);
+    const sorted = [...bs.spieler].sort((a, b) => btPunkte(a) - btPunkte(b));
+    const verlierer = sorted.slice(0, bs.anzahlVerlierer);
+
+    verlierer.forEach(v => addSpieleStrafe(v, 1.00, `Verl. Spiel (${spiel.name})`));
+    alert(`✅ ${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel.`);
+    btState = null;
+    renderSpieleListe();
+  } catch(e) {
+    alert('Fehler beim Eintragen: ' + e.message);
+  }
+}
+
+function renderBergTal() {
+  const container = document.getElementById('spiele-liste');
+  if (!container) return;
+  const bs = btState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === bs.spielId);
+
+  // ── REIHENFOLGE ────────────────────────────────────────────────
+  if (bs.phase === 'reihenfolge') {
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+          <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+          <button class="btn btn-ghost btn-sm" onclick="btState=null;renderSpieleListe()">← Zurück</button>
+        </div>
+        <div style="font-size:.85rem;font-weight:700;color:var(--text-muted);margin-bottom:.6rem">🎲 Zufällige Reihenfolge</div>
+        <div style="display:flex;flex-direction:column;gap:.35rem;margin-bottom:1.5rem">
+          ${bs.spieler.map((name, i) => `
+            <div style="display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;background:var(--bg-page);border-radius:8px">
+              <span style="font-weight:800;font-size:.85rem;color:var(--primary);min-width:1.5rem">${i+1}.</span>
+              <span style="font-weight:600">${name}</span>
+            </div>
+          `).join('')}
+        </div>
+        <button class="btn btn-primary" onclick="btState.phase='spiel';renderBergTal()">▶ Los geht's</button>
+      </div>`;
+    return;
+  }
+
+  // ── SPIEL ──────────────────────────────────────────────────────
+  if (bs.phase === 'spiel') {
+    const spieler = bs.spieler[bs.aktuellerIdx];
+    const runde = bs.aktuelleRunde;         // 1–10
+    const istBerg = runde <= 5;
+    const wurfImAbschnitt = istBerg ? runde : runde - 5;  // 1–5 within Berg or Tal
+    const meineWuerfe = bs.wuerfe[spieler];
+    const bergWuerfe = meineWuerfe.slice(0, 5);
+    const talWuerfe  = meineWuerfe.slice(5, 10);
+    const aktuellePunkte = btPunkte(spieler);
+    const ptsColor = aktuellePunkte < 0 ? 'var(--danger)' : aktuellePunkte > 0 ? '#16a34a' : 'var(--text-muted)';
+
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+          <h3 style="font-size:.9rem;font-weight:800">${spiel.emoji} ${spiel.name} — ${istBerg?'⛰️ Berg':'🏔️ Tal'} ${wurfImAbschnitt}/5</h3>
+          <button class="btn btn-ghost btn-sm" onclick="btState=null;renderSpieleListe()">✕</button>
+        </div>
+
+        <!-- Player chips: show who already threw this round vs still to go -->
+        <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.875rem">
+          ${bs.spieler.map((name, i) => {
+            const isActive = i === bs.aktuellerIdx;
+            const threwThisRound = bs.wuerfe[name].length >= runde; // already threw in this round
+            const lastW = threwThisRound ? bs.wuerfe[name][runde-1] : null;
+            return `<div style="padding:3px 8px;border-radius:16px;font-size:.78rem;font-weight:${isActive?'800':'600'};
+              background:${isActive?'var(--primary)':threwThisRound?'#d1fae5':'var(--bg-page)'};
+              color:${isActive?'white':threwThisRound?'#065f46':'var(--text-secondary)'};
+              border:1px solid ${isActive?'var(--primary)':threwThisRound?'#6ee7b7':'var(--border)'}">${name.split(' ').pop()}${threwThisRound?' '+btWurfLabel(lastW):''}</div>`;
+          }).join('')}
+        </div>
+
+        <!-- Phase banner -->
+        <div style="padding:.8rem .9rem;border-radius:10px;margin-bottom:.875rem;
+          background:${istBerg?'#eff6ff':'#fff7ed'};border:2px solid ${istBerg?'var(--primary)':'#f97316'}">
+          <div style="font-size:.7rem;font-weight:700;letter-spacing:.05em;color:${istBerg?'var(--primary)':'#ea580c'};margin-bottom:.3rem">
+            ${istBerg ? '⛰️ BERG — so hoch wie möglich!' : '🏔️ TAL — so niedrig wie möglich!'}
+          </div>
+          <div style="font-size:1.4rem;font-weight:900;margin-bottom:.2rem">${spieler}</div>
+          <div style="font-size:.83rem;font-weight:700;color:${ptsColor}">
+            Punkte bisher: ${aktuellePunkte >= 0 ? '+' : ''}${aktuellePunkte}
+          </div>
+        </div>
+
+        <!-- Throw history grid (previous rounds) -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.875rem">
+          <div style="background:#eff6ff;border-radius:8px;padding:.5rem .6rem">
+            <div style="font-size:.7rem;font-weight:700;color:var(--primary);margin-bottom:.35rem">⛰️ BERG +</div>
+            <div style="display:flex;gap:.25rem">
+              ${[0,1,2,3,4].map(i => {
+                const w = bergWuerfe[i];
+                return `<span style="width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+                  font-size:.82rem;font-weight:700;
+                  background:${w!==undefined?'var(--primary)':'var(--bg-page)'};
+                  color:${w!==undefined?'white':'var(--text-muted)'}">
+                  ${w!==undefined ? btWurfLabel(w) : '·'}
+                </span>`;
+              }).join('')}
+            </div>
+          </div>
+          <div style="background:#fff7ed;border-radius:8px;padding:.5rem .6rem">
+            <div style="font-size:.7rem;font-weight:700;color:#ea580c;margin-bottom:.35rem">🏔️ TAL −</div>
+            <div style="display:flex;gap:.25rem">
+              ${[0,1,2,3,4].map(i => {
+                const w = talWuerfe[i];
+                return `<span style="width:28px;height:28px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+                  font-size:.82rem;font-weight:700;
+                  background:${w!==undefined?'#f97316':'var(--bg-page)'};
+                  color:${w!==undefined?'white':'var(--text-muted)'}">
+                  ${w!==undefined ? btWurfLabel(w) : '·'}
+                </span>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- Throw buttons -->
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem">
+          ${[1,2,3,4,5,6,7,8,9].map(n => {
+            const bg = istBerg ? 'var(--primary)' : '#f97316';
+            return `<button style="background:${bg};color:white;border:none;border-radius:8px;font-size:1.15rem;padding:.55rem 0;font-weight:800;cursor:pointer" onclick="btWurf(${n})">${n}</button>`;
+          }).join('')}
+          <button class="btn btn-ghost" style="grid-column:span 5;font-weight:700;color:var(--text-secondary)" onclick="btWurf('pumpe')">
+            0 — Pumpe &nbsp;${istBerg ? '<span style="color:var(--text-muted)">(+0)</span>' : '<span style="color:var(--danger);font-weight:800">(−10 ⚠️)</span>'}
+          </button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── ERGEBNIS ───────────────────────────────────────────────────
+  if (bs.phase === 'ergebnis') {
+    const sorted = [...bs.spieler].sort((a, b) => btPunkte(a) - btPunkte(b)); // lowest first = losers
+    const verlierer = sorted.slice(0, bs.anzahlVerlierer);
+
+    container.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:1rem">${spiel.emoji} ${spiel.name} — Ergebnis</h3>
+
+        <div style="margin-bottom:1.25rem">
+          ${sorted.map((p, i) => {
+            const pts = btPunkte(p);
+            const isVerlierer = i < bs.anzahlVerlierer;
+            const isGewinner = i === sorted.length - 1 && sorted.length > 1;
+            return `<div style="display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;margin-bottom:.35rem;border-radius:8px;background:${isVerlierer?'#fff1f2':'var(--bg-page)'}">
+              <span style="font-weight:800;font-size:.8rem;color:var(--text-muted);min-width:1.5rem">#${i+1}</span>
+              <span style="flex:1;font-weight:700">${p}</span>
+              <span style="font-size:.95rem;font-weight:800;color:${pts<0?'var(--danger)':pts>0?'#16a34a':'var(--text-muted)'}">${pts>=0?'+':''}${pts}</span>
+              <span>${isVerlierer?'💀':isGewinner?'🏆':''}</span>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <details style="margin-bottom:1.25rem">
+          <summary style="cursor:pointer;font-size:.8rem;font-weight:700;color:var(--text-muted)">📊 Detailauswertung</summary>
+          <div style="margin-top:.75rem;display:flex;flex-direction:column;gap:.4rem">
+            ${bs.spieler.map(p => {
+              const bW = bs.wuerfe[p].slice(0,5);
+              const tW = bs.wuerfe[p].slice(5,10);
+              const bSum = bW.reduce((s,w) => s+(w==='pumpe'?0:w), 0);
+              const tSum = -tW.reduce((s,w) => s+(w==='pumpe'?10:w), 0);
+              return `<div style="background:var(--bg-page);border-radius:8px;padding:.5rem .65rem">
+                <div style="font-weight:700;font-size:.85rem;margin-bottom:.25rem">${p}</div>
+                <div style="font-size:.78rem;color:var(--text-muted)">
+                  ⛰️ ${bW.map(w=>btWurfLabel(w)).join(' · ')} = <b style="color:var(--primary)">+${bSum}</b>
+                  &nbsp;·&nbsp;
+                  🏔️ ${tW.map(w=>btWurfLabel(w)).join(' · ')} = <b style="color:#ea580c">${tSum}</b>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </details>
+
+        <div style="background:#fff1f2;border-radius:8px;padding:.75rem;margin-bottom:1.25rem">
+          <div style="font-size:.78rem;font-weight:700;color:var(--danger);margin-bottom:.4rem">💀 Verlierer — ${spiel.strafKategorie}</div>
+          ${verlierer.map(v => { const pts=btPunkte(v); return `<div style="font-size:.88rem;font-weight:600;margin-bottom:.2rem">${v} (${pts>=0?'+':''}${pts} Punkte)</div>`; }).join('')}
+        </div>
+
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-ghost" style="flex:1" onclick="btState=null;renderSpieleListe()">← Zurück</button>
+          <button class="btn btn-primary" style="flex:1" onclick="btStrafenEintragen()">💶 Strafe eintragen</button>
+        </div>
+      </div>`;
+    return;
+  }
+}
+
+// ---- RUSSISCH ROULETTE ----
+let rrState = null;
+
+function starteRussischRoulette(spielId) {
+  rrState = { spielId, phase: 'setup', lebenAnzahl: 3 };
+  renderRussischRoulette();
+}
+
+function rrSetLeben(n) {
+  rrState.lebenAnzahl = n;
+  document.querySelectorAll('[id^="rr-leben-"]').forEach(btn => {
+    btn.className = `btn btn-sm ${parseInt(btn.id.replace('rr-leben-', '')) === n ? 'btn-primary' : 'btn-ghost'}`;
+  });
+}
+
+function rrStartGame() {
+  const rs = rrState;
+  const spieler = getAktiveSpieler().map(m => m.name);
+  const gemischt = [...spieler].sort(() => Math.random() - .5);
+  rs.spieler = gemischt;
+  rs.lebenStand = Object.fromEntries(gemischt.map(n => [n, rs.lebenAnzahl]));
+  rs.aktuellerWerfer = gemischt[Math.floor(Math.random() * gemischt.length)];
+  rs.letzterWurf = null;
+  rs.letzterGetroffen = null;
+  rs.phase = 'spiel';
+  renderRussischRoulette();
+}
+
+function rrWurf(zahl) {
+  const rs = rrState;
+  const alive = rs.spieler.filter(p => rs.lebenStand[p] > 0);
+  const werferIdx = alive.indexOf(rs.aktuellerWerfer);
+  const hitIdx = (werferIdx + zahl) % alive.length;
+  const hitPlayer = alive[hitIdx];
+
+  rs.letzterWurf = zahl;
+  rs.letzterGetroffen = hitPlayer;
+  rs.lebenStand[hitPlayer]--;
+
+  const newAlive = rs.spieler.filter(p => rs.lebenStand[p] > 0);
+
+  if (newAlive.length <= 1) {
+    rs.phase = 'ergebnis';
+  } else if (rs.lebenStand[hitPlayer] <= 0) {
+    // Player just died → next alive in circle order after their position
+    const deadIdx = rs.spieler.indexOf(hitPlayer);
+    for (let i = 1; i <= rs.spieler.length; i++) {
+      const candidate = rs.spieler[(deadIdx + i) % rs.spieler.length];
+      if (rs.lebenStand[candidate] > 0) { rs.aktuellerWerfer = candidate; break; }
+    }
+  } else {
+    // Hit player still alive → they throw next
+    rs.aktuellerWerfer = hitPlayer;
+  }
+
+  renderRussischRoulette();
+}
+
+function rrLebenDots(current, max) {
+  let s = '';
+  for (let i = 0; i < max; i++) {
+    s += `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:2px;background:${i < current ? '#ef4444' : '#e5e7eb'}"></span>`;
+  }
+  return s;
+}
+
+function rrStrafenEintragen() {
+  try {
+    if (!rrState) { alert('Fehler: Spielstatus nicht gefunden. Bitte neu starten.'); return; }
+    const rs = rrState;
+    const spiel = SPIELE_KATALOG.find(s => s.id === rs.spielId);
+    if (!spiel) { alert('Fehler: Spiel nicht gefunden.'); return; }
+    const gewinner = (rs.spieler || []).find(p => (rs.lebenStand || {})[p] > 0);
+    const verlierer = (rs.spieler || []).filter(p => p !== gewinner);
+    if (!verlierer.length) { alert('Keine Verlierer gefunden.'); rrState = null; renderSpieleListe(); return; }
+
+    verlierer.forEach(v => addSpieleStrafe(v, 1.00, `Verl. Spiel (${spiel.name})`));
+    alert(`✅ ${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel.`);
+    rrState = null;
+    renderSpieleListe();
+  } catch(e) {
+    alert('Fehler beim Eintragen: ' + e.message);
+  }
+}
+
+function renderRussischRoulette() {
+  const container = document.getElementById('spiele-liste');
+  if (!container) return;
+  const rs = rrState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === rs.spielId);
+
+  // ── SETUP ──────────────────────────────────────────────────────
+  if (rs.phase === 'setup') {
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+          <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+          <button class="btn btn-ghost btn-sm" onclick="rrState=null;renderSpieleListe()">← Zurück</button>
+        </div>
+        <div style="margin-bottom:1.75rem">
+          <div style="font-size:.85rem;font-weight:700;color:var(--text-muted);margin-bottom:.6rem">❤️ Leben pro Spieler</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            ${[1,2,3,4,5].map(n => `<button id="rr-leben-${n}" class="btn btn-sm ${n===rs.lebenAnzahl?'btn-primary':'btn-ghost'}" onclick="rrSetLeben(${n})">${n}</button>`).join('')}
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="rrStartGame()">🎲 Los auslosen &amp; starten</button>
+      </div>`;
+    return;
+  }
+
+  // ── SPIEL ──────────────────────────────────────────────────────
+  if (rs.phase === 'spiel') {
+    const alive = rs.spieler.filter(p => rs.lebenStand[p] > 0);
+    const max = rs.lebenAnzahl;
+
+    const hitInfo = rs.letzterGetroffen !== null ? (() => {
+      const tot = rs.lebenStand[rs.letzterGetroffen] <= 0;
+      return `<div style="background:${tot?'#fff1f2':'#fef9c3'};border-radius:8px;padding:.45rem .7rem;margin-bottom:.875rem;font-size:.83rem">
+        <b>${rs.letzterGetroffen.split(' ').pop()}</b> getroffen (${rs.letzterWurf === 0 ? 'Pumpe' : rs.letzterWurf + ' Schritte'})
+        ${tot ? ' — <span style="color:var(--danger);font-weight:700">💀 Ausgeschieden!</span>' : ` — noch ${rs.lebenStand[rs.letzterGetroffen]} Leben`}
+      </div>`;
+    })() : '';
+
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+          <h3 style="font-size:.9rem;font-weight:800">${spiel.emoji} ${spiel.name} — ${alive.length} am Leben</h3>
+          <button class="btn btn-ghost btn-sm" onclick="rrState=null;renderSpieleListe()">✕</button>
+        </div>
+
+        ${hitInfo}
+
+        <!-- Player circle -->
+        <div style="margin-bottom:1rem">
+          ${rs.spieler.map(p => {
+            const dead = rs.lebenStand[p] <= 0;
+            const isWerfer = p === rs.aktuellerWerfer;
+            return `<div style="display:flex;align-items:center;gap:.6rem;padding:.45rem .65rem;margin-bottom:.3rem;border-radius:8px;
+              background:${dead?'var(--bg-page)':isWerfer?'#eff6ff':'var(--bg-page)'};
+              border:${isWerfer?'2px solid var(--primary)':'1px solid var(--border)'};
+              opacity:${dead?'.45':'1'}">
+              <span style="font-size:.85rem;width:1.2rem">${dead?'💀':'🔴'}</span>
+              <span style="flex:1;font-weight:${isWerfer?'800':'600'};font-size:.87rem">${p}</span>
+              <span style="display:flex;align-items:center">${rrLebenDots(rs.lebenStand[p], max)}</span>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <!-- Current thrower -->
+        <div style="text-align:center;padding:.8rem;background:#eff6ff;border-radius:10px;margin-bottom:.875rem">
+          <div style="font-size:.7rem;color:var(--primary);font-weight:700;letter-spacing:.05em;margin-bottom:.25rem">WIRFT JETZT</div>
+          <div style="font-size:1.4rem;font-weight:900">${rs.aktuellerWerfer}</div>
+        </div>
+
+        <!-- Throw buttons -->
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `
+            <button class="btn btn-primary" style="font-size:1.15rem;padding:.55rem 0;font-weight:800" onclick="rrWurf(${n})">${n}</button>
+          `).join('')}
+          <button class="btn btn-ghost" style="grid-column:span 5;font-weight:700;color:var(--text-secondary)" onclick="rrWurf(0)">0 (Pumpe)</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── ERGEBNIS ───────────────────────────────────────────────────
+  if (rs.phase === 'ergebnis') {
+    const gewinner = rs.spieler.find(p => rs.lebenStand[p] > 0);
+    const verlierer = rs.spieler.filter(p => p !== gewinner);
+    container.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:1rem">${spiel.emoji} ${spiel.name} — Ergebnis</h3>
+
+        <div style="text-align:center;padding:1.1rem;background:#f0fdf4;border-radius:10px;margin-bottom:1rem">
+          <div style="font-size:2rem;margin-bottom:.25rem">🏆</div>
+          <div style="font-size:.7rem;color:#065f46;font-weight:700;letter-spacing:.05em;margin-bottom:.3rem">LETZTER ÜBERLEBENDER</div>
+          <div style="font-size:1.3rem;font-weight:900">${gewinner}</div>
+        </div>
+
+        <div style="background:#fff1f2;border-radius:8px;padding:.75rem;margin-bottom:1.25rem">
+          <div style="font-size:.78rem;font-weight:700;color:var(--danger);margin-bottom:.4rem">💀 Ausgeschieden — ${spiel.strafKategorie}</div>
+          ${verlierer.map(v => `<div style="font-size:.88rem;font-weight:600;margin-bottom:.2rem">${v}</div>`).join('')}
+        </div>
+
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-ghost" style="flex:1" onclick="rrState=null;renderSpieleListe()">← Zurück</button>
+          <button class="btn btn-primary" style="flex:1" onclick="rrStrafenEintragen()">💶 Strafen eintragen</button>
+        </div>
+      </div>`;
+    return;
+  }
+}
+
+// ---- WIE DU MIR SO ICH DIR ----
+let wdmState = null;
+
+function starteWieDuMir(spielId) {
+  wdmState = { spielId, phase: 'setup', anzahlRunden: 5, anzahlVerlierer: 1 };
+  renderWieDuMir();
+}
+
+function wdmSetRunden(n) {
+  wdmState.anzahlRunden = n;
+  document.querySelectorAll('[id^="wdm-runden-"]').forEach(btn => {
+    btn.className = `btn btn-sm ${parseInt(btn.id.replace('wdm-runden-','')) === n ? 'btn-primary' : 'btn-ghost'}`;
+  });
+}
+
+function wdmSetVerlierer(n) {
+  wdmState.anzahlVerlierer = n;
+  document.querySelectorAll('[id^="wdm-verl-"]').forEach(btn => {
+    btn.className = `btn btn-sm ${parseInt(btn.id.replace('wdm-verl-','')) === n ? 'btn-primary' : 'btn-ghost'}`;
+  });
+}
+
+function wdmStartGame() {
+  const ws = wdmState;
+  const spieler = getAktiveSpieler().map(m => m.name);
+  const gemischt = [...spieler].sort(() => Math.random() - .5);
+  ws.spieler = gemischt;
+  ws.striche = Object.fromEntries(gemischt.map(n => [n, 0]));
+  ws.aktuelleRunde = 1;
+  ws.aktuellerIdx = 0;
+  ws.wurfeRunde = {};
+  ws.rundenNeu = null;
+  ws.phase = 'wurf';
+  renderWieDuMir();
+}
+
+function wdmWurf(zahl) {
+  const ws = wdmState;
+  const spieler = ws.spieler[ws.aktuellerIdx];
+  ws.wurfeRunde[spieler] = zahl; // number 0–9 or 'ungueltig'
+  if (ws.aktuellerIdx < ws.spieler.length - 1) {
+    ws.aktuellerIdx++;
+    renderWieDuMir();
+  } else {
+    wdmAuswertenRunde();
+  }
+}
+
+function wdmAuswertenRunde() {
+  const ws = wdmState;
+  const n = ws.spieler.length;
+  const rundenNeu = Object.fromEntries(ws.spieler.map(p => [p, 0]));
+
+  // Pairwise circular comparisons — skip any pair where a player is ungültig
+  for (let i = 0; i < n; i++) {
+    const a = ws.spieler[i];
+    const b = ws.spieler[(i + 1) % n];
+    const wa = ws.wurfeRunde[a];
+    const wb = ws.wurfeRunde[b];
+    if (wa === 'ungueltig' || wb === 'ungueltig') continue;
+    if (wa < wb) rundenNeu[a]++;
+    else if (wb < wa) rundenNeu[b]++;
+    // equal → nothing
+  }
+
+  // Auto Strich for each ungültig throw
+  for (const p of ws.spieler) {
+    if (ws.wurfeRunde[p] === 'ungueltig') rundenNeu[p]++;
+  }
+
+  for (const p of ws.spieler) ws.striche[p] += rundenNeu[p];
+  ws.rundenNeu = rundenNeu;
+  ws.phase = 'rundenauswertung';
+  renderWieDuMir();
+}
+
+function wdmNaechsteRunde() {
+  const ws = wdmState;
+  ws.aktuelleRunde++;
+  ws.aktuellerIdx = 0;
+  ws.wurfeRunde = {};
+  ws.rundenNeu = null;
+  ws.spieler = ws.spieler.sort(() => Math.random() - .5); // shuffle order each round
+  ws.phase = 'wurf';
+  renderWieDuMir();
+}
+
+function wdmZeigeErgebnis() {
+  wdmState.phase = 'ergebnis';
+  renderWieDuMir();
+}
+
+function wdmStrafenEintragen() {
+  try {
+    if (!wdmState) { alert('Fehler: Spielstatus nicht gefunden.'); return; }
+    const ws = wdmState;
+    const spiel = SPIELE_KATALOG.find(s => s.id === ws.spielId);
+    const sorted = [...ws.spieler].sort((a, b) => ws.striche[b] - ws.striche[a]);
+    const verlierer = sorted.slice(0, ws.anzahlVerlierer);
+
+    verlierer.forEach(v => addSpieleStrafe(v, 1.00, `Verl. Spiel (${spiel.name})`));
+    alert(`✅ ${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel.`);
+    wdmState = null;
+    renderSpieleListe();
+  } catch(e) {
+    alert('Fehler beim Eintragen: ' + e.message);
+  }
+}
+
+function wdmThrowLabel(w) {
+  if (w === 'ungueltig') return '✗';
+  if (w === 0) return 'Pumpe';
+  return w;
+}
+
+function renderWieDuMir() {
+  const container = document.getElementById('spiele-liste');
+  if (!container) return;
+  const ws = wdmState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ws.spielId);
+
+  // ── SETUP ──────────────────────────────────────────────────────
+  if (ws.phase === 'setup') {
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem">
+          <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+          <button class="btn btn-ghost btn-sm" onclick="wdmState=null;renderSpieleListe()">← Zurück</button>
+        </div>
+        <div style="margin-bottom:1.25rem">
+          <div style="font-size:.85rem;font-weight:700;color:var(--text-muted);margin-bottom:.6rem">⏱ Anzahl Runden</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            ${[3,5,7,10].map(n => `<button id="wdm-runden-${n}" class="btn btn-sm ${n===ws.anzahlRunden?'btn-primary':'btn-ghost'}" onclick="wdmSetRunden(${n})">${n}</button>`).join('')}
+          </div>
+        </div>
+        <div style="margin-bottom:1.75rem">
+          <div style="font-size:.85rem;font-weight:700;color:var(--text-muted);margin-bottom:.6rem">💀 Verlierer</div>
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+            ${[1,2,3,4].map(n => `<button id="wdm-verl-${n}" class="btn btn-sm ${n===ws.anzahlVerlierer?'btn-primary':'btn-ghost'}" onclick="wdmSetVerlierer(${n})">${n}</button>`).join('')}
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="wdmStartGame()">▶ Spiel starten</button>
+      </div>`;
+    return;
+  }
+
+  // ── WURF ───────────────────────────────────────────────────────
+  if (ws.phase === 'wurf') {
+    const spieler = ws.spieler[ws.aktuellerIdx];
+    const n = ws.spieler.length;
+    const vormann = ws.spieler[(ws.aktuellerIdx - 1 + n) % n];
+    const hintmann = ws.spieler[(ws.aktuellerIdx + 1) % n];
+
+    container.innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem">
+          <h3 style="font-size:.9rem;font-weight:800">${spiel.emoji} Runde ${ws.aktuelleRunde}/${ws.anzahlRunden}</h3>
+          <button class="btn btn-ghost btn-sm" onclick="wdmState=null;renderSpieleListe()">✕</button>
+        </div>
+
+        <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:1rem">
+          ${ws.spieler.map((name, i) => {
+            const w = ws.wurfeRunde[name];
+            const isActive = i === ws.aktuellerIdx;
+            const hasThrown = w !== undefined;
+            return `<div style="padding:3px 9px;border-radius:16px;font-size:.78rem;font-weight:${isActive?'800':'600'};
+              background:${isActive?'var(--primary)':hasThrown?'#d1fae5':'var(--bg-page)'};
+              color:${isActive?'white':hasThrown?'#065f46':'var(--text-secondary)'};
+              border:1px solid ${isActive?'var(--primary)':hasThrown?'#6ee7b7':'var(--border)'}">${name.split(' ').pop()}${hasThrown?' ✓':''}</div>`;
+          }).join('')}
+        </div>
+
+        <div style="text-align:center;padding:.875rem;background:var(--bg-page);border-radius:10px;margin-bottom:1rem">
+          <div style="font-size:.7rem;color:var(--text-muted);font-weight:700;letter-spacing:.05em;margin-bottom:.3rem">AN DER REIHE</div>
+          <div style="font-size:1.5rem;font-weight:900;margin-bottom:.3rem">${spieler}</div>
+          <div style="font-size:.75rem;color:var(--text-muted)">
+            🔴 ${vormann.split(' ').pop()} &nbsp;·&nbsp; ${hintmann.split(' ').pop()} 🔵
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.35rem;margin-bottom:.5rem">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `
+            <button class="btn btn-primary" style="font-size:1.15rem;padding:.55rem 0;font-weight:800" onclick="wdmWurf(${n})">${n}</button>
+          `).join('')}
+          <button class="btn btn-ghost" style="font-weight:700;color:var(--text-secondary)" onclick="wdmWurf(0)">0</button>
+          <button class="btn btn-ghost" style="grid-column:span 4;font-weight:700;color:var(--danger)" onclick="wdmWurf('ungueltig')">✗ Ungültig</button>
+        </div>
+
+        <div style="margin-top:.75rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:.4rem">STRICHE GESAMT</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.3rem">
+            ${ws.spieler.map(name => `
+              <div style="display:flex;justify-content:space-between;padding:4px 8px;background:var(--bg-page);border-radius:6px">
+                <span style="font-size:.82rem;font-weight:600">${name.split(' ').pop()}</span>
+                <span style="font-size:.82rem;color:${ws.striche[name]>0?'var(--danger)':'var(--text-muted)'};font-weight:700">${ws.striche[name]||'—'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  // ── RUNDENAUSWERTUNG ───────────────────────────────────────────
+  if (ws.phase === 'rundenauswertung') {
+    const n = ws.spieler.length;
+    const vergleiche = [];
+    for (let i = 0; i < n; i++) {
+      const a = ws.spieler[i];
+      const b = ws.spieler[(i + 1) % n];
+      const wa = ws.wurfeRunde[a];
+      const wb = ws.wurfeRunde[b];
+      const ungA = wa === 'ungueltig', ungB = wb === 'ungueltig';
+      let erg, hatStrich = false;
+      if (ungA || ungB) {
+        erg = `<span style="color:var(--text-muted);font-style:italic">übersprungen (Ungültig)</span>`;
+      } else if (wa === wb) {
+        erg = `<span style="color:var(--text-muted)">Gleichstand</span>`;
+      } else if (wa < wb) {
+        erg = `<span style="color:var(--danger);font-weight:700">${a.split(' ').pop()} +1 ❌</span>`; hatStrich = true;
+      } else {
+        erg = `<span style="color:var(--danger);font-weight:700">${b.split(' ').pop()} +1 ❌</span>`; hatStrich = true;
+      }
+      vergleiche.push({ a, b, wa, wb, erg, hatStrich });
+    }
+    const ungueltige = ws.spieler.filter(p => ws.wurfeRunde[p] === 'ungueltig');
+
+    container.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:1rem">${spiel.emoji} Runde ${ws.aktuelleRunde} — Auswertung</h3>
+
+        <div style="margin-bottom:.875rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:.4rem">VERGLEICHE</div>
+          ${vergleiche.map(v => `
+            <div style="padding:.45rem .65rem;border-radius:8px;margin-bottom:.3rem;background:${v.hatStrich?'#fff1f2':'#f0fdf4'};font-size:.83rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem">
+              <span style="flex:1;font-weight:600">${v.a.split(' ').pop()} <b>${wdmThrowLabel(v.wa)}</b> · ${v.b.split(' ').pop()} <b>${wdmThrowLabel(v.wb)}</b></span>
+              <span>${v.erg}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        ${ungueltige.length ? `
+        <div style="margin-bottom:.875rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:.4rem">UNGÜLTIGE WÜRFE</div>
+          ${ungueltige.map(p => `
+            <div style="padding:.4rem .65rem;border-radius:8px;background:#fff1f2;font-size:.83rem;margin-bottom:.3rem;display:flex;justify-content:space-between">
+              <span>${p.split(' ').pop()} ✗</span>
+              <span style="color:var(--danger);font-weight:700">+1 Strich</span>
+            </div>
+          `).join('')}
+        </div>` : ''}
+
+        <div style="margin-bottom:.875rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:.4rem">NEUE STRICHE</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.3rem">
+            ${ws.spieler.map(p => `
+              <div style="display:flex;justify-content:space-between;padding:4px 8px;background:${ws.rundenNeu[p]>0?'#fff1f2':'var(--bg-page)'};border-radius:6px">
+                <span style="font-size:.82rem;font-weight:600">${p.split(' ').pop()}</span>
+                <span style="font-size:.82rem;color:${ws.rundenNeu[p]>0?'var(--danger)':'var(--text-muted)'};font-weight:700">${ws.rundenNeu[p]>0?'+'+ws.rundenNeu[p]:'—'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div style="margin-bottom:1.25rem">
+          <div style="font-size:.7rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:.4rem">STRICHE GESAMT</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:.3rem">
+            ${[...ws.spieler].sort((a,b)=>ws.striche[b]-ws.striche[a]).map(p => `
+              <div style="display:flex;justify-content:space-between;padding:4px 8px;background:var(--bg-page);border-radius:6px">
+                <span style="font-size:.82rem;font-weight:600">${p.split(' ').pop()}</span>
+                <span style="font-size:.82rem;color:${ws.striche[p]>0?'var(--danger)':'var(--text-muted)'};font-weight:700">${ws.striche[p]||'—'}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        ${ws.aktuelleRunde < ws.anzahlRunden
+          ? `<button class="btn btn-primary" onclick="wdmNaechsteRunde()">▶ Runde ${ws.aktuelleRunde+1} starten</button>`
+          : `<button class="btn btn-primary" onclick="wdmZeigeErgebnis()">🏁 Ergebnis anzeigen</button>`}
+      </div>`;
+    return;
+  }
+
+  // ── ERGEBNIS ───────────────────────────────────────────────────
+  if (ws.phase === 'ergebnis') {
+    const sorted = [...ws.spieler].sort((a,b) => ws.striche[b]-ws.striche[a]);
+    container.innerHTML = `
+      <div class="card">
+        <h3 style="font-size:.95rem;font-weight:800;margin-bottom:1rem">${spiel.emoji} ${spiel.name} — Ergebnis</h3>
+
+        <div style="margin-bottom:1.25rem">
+          ${sorted.map((p, i) => {
+            const isVerlierer = i < ws.anzahlVerlierer;
+            const isGewinner = i === sorted.length - 1 && sorted.length > 1;
+            return `<div style="display:flex;align-items:center;gap:.75rem;padding:.55rem .75rem;margin-bottom:.35rem;border-radius:8px;background:${isVerlierer?'#fff1f2':'var(--bg-page)'}">
+              <span style="font-weight:800;font-size:.8rem;color:var(--text-muted);min-width:1.5rem">#${i+1}</span>
+              <span style="flex:1;font-weight:700">${p}</span>
+              <span style="font-size:.9rem;font-weight:800;color:${ws.striche[p]>0?'var(--danger)':'var(--text-muted)'}">${ws.striche[p]||0}</span>
+              <span>${isVerlierer?'💀':isGewinner?'🏆':''}</span>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div style="background:#fff1f2;border-radius:8px;padding:.75rem;margin-bottom:1.25rem">
+          <div style="font-size:.78rem;font-weight:700;color:var(--danger);margin-bottom:.4rem">💀 Verlierer — ${spiel.strafKategorie}</div>
+          ${sorted.slice(0,ws.anzahlVerlierer).map(v=>`<div style="font-size:.88rem;font-weight:600;margin-bottom:.2rem">${v} (${ws.striche[v]} Strich${ws.striche[v]!==1?'e':''})</div>`).join('')}
+        </div>
+
+        <div style="display:flex;gap:.5rem">
+          <button class="btn btn-ghost" style="flex:1" onclick="wdmState=null;renderSpieleListe()">← Zurück</button>
+          <button class="btn btn-primary" style="flex:1" onclick="wdmStrafenEintragen()">💶 Strafe eintragen</button>
+        </div>
+      </div>`;
+    return;
+  }
+}
+
+// ---- 4 GEWINNT ----
+const VG_COLS = 9, VG_ROWS = 7;
+
+function starteVierGewinnt() {
+  const ts = teamSpielState;
+  ts.phase = '4gewinnt';
+  ts.aktivesTeam = 'A';
+  // board[row][col] = null | 'A' | 'B'  (row 0 = top)
+  ts.vgBoard = Array.from({length: VG_ROWS}, () => Array(VG_COLS).fill(null));
+  ts.vgGewinner = null;
+  ts.vgWinCells = [];
+  renderTeamSpiel();
+}
+
+function vgDropCoin(col) {
+  const ts = teamSpielState;
+  if (ts.vgGewinner) return;
+  // Schwerkraft: unterste freie Zeile finden
+  let row = -1;
+  for (let r = VG_ROWS - 1; r >= 0; r--) {
+    if (!ts.vgBoard[r][col]) { row = r; break; }
+  }
+  if (row === -1) return; // Spalte voll
+  ts.vgBoard[row][col] = ts.aktivesTeam;
+  // Gewinner prüfen
+  const win = vgPruefeGewinner(ts.vgBoard, row, col, ts.aktivesTeam);
+  if (win) {
+    ts.vgGewinner = ts.aktivesTeam;
+    ts.vgWinCells = win;
+    ts.phase = 'ergebnis';
+    ts.gewinner = ts.aktivesTeam;
+    ts.verliererSpieler = ts.aktivesTeam === 'A' ? ts.teamB : ts.teamA;
+  } else if (ts.vgBoard[0].every(c => c !== null)) {
+    // Unentschieden - volles Board
+    ts.phase = 'ergebnis';
+    ts.gewinner = 'unentschieden';
+    ts.verliererSpieler = [];
+  } else {
+    ts.aktivesTeam = ts.aktivesTeam === 'A' ? 'B' : 'A';
+  }
+  renderTeamSpiel();
+}
+
+function vgPumpe() {
+  const ts = teamSpielState;
+  ts.aktivesTeam = ts.aktivesTeam === 'A' ? 'B' : 'A';
+  renderTeamSpiel();
+}
+
+function vgPruefeGewinner(board, row, col, team) {
+  const dirs = [[0,1],[1,0],[1,1],[1,-1]];
+  for (const [dr, dc] of dirs) {
+    const cells = [[row, col]];
+    for (const sign of [1, -1]) {
+      let r = row + dr*sign, c = col + dc*sign;
+      while (r >= 0 && r < VG_ROWS && c >= 0 && c < VG_COLS && board[r][c] === team) {
+        cells.push([r, c]);
+        r += dr*sign; c += dc*sign;
+      }
+    }
+    if (cells.length >= 4) return cells;
+  }
+  return null;
+}
+
+function renderVierGewinnt() {
+  const ts = teamSpielState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ts.spielId);
+  const container = document.getElementById('spiele-liste');
+  const aktiv = ts.aktivesTeam;
+  const winSet = new Set((ts.vgWinCells||[]).map(([r,c]) => `${r},${c}`));
+
+  const boardHtml = ts.vgBoard.map((row, r) =>
+    `<div class="vg-row">${row.map((cell, c) =>
+      `<div class="vg-cell${cell?' team-'+cell.toLowerCase():''}${winSet.has(`${r},${c}`)?' win':''}"></div>`
+    ).join('')}</div>`
+  ).join('');
+
+  const btnClass = `vg-col-btn team-${aktiv.toLowerCase()}`;
+  const colBtns = Array.from({length: VG_COLS}, (_,i) => {
+    const full = ts.vgBoard[0][i] !== null;
+    return `<button class="${btnClass}" onclick="vgDropCoin(${i})" ${full?'disabled':''}>${i+1}</button>`;
+  }).join('<span style="width:5px;display:inline-block"></span>');
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+      <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+      <button class="btn btn-ghost btn-sm" onclick="teamSpielState=null;renderSpieleListe()">✕</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:.5rem">
+      <div style="font-size:.82rem;font-weight:700;color:var(--primary)">🔵 Team A: ${ts.teamA.join(', ')}</div>
+      <div style="font-size:.82rem;font-weight:700;color:var(--danger)">🔴 Team B: ${ts.teamB.join(', ')}</div>
+    </div>
+    <div style="background:${aktiv==='A'?'#eff6ff':'#fff5f5'};border-radius:8px;padding:.4rem .75rem;margin-bottom:.75rem;font-size:.85rem;font-weight:700;color:${aktiv==='A'?'var(--primary)':'var(--danger)'}">
+      ${aktiv==='A'?'🔵':'🔴'} Team ${aktiv} ist dran
+    </div>
+    <div style="overflow-x:auto;padding-bottom:.5rem">
+      <div class="vg-board">${boardHtml}</div>
+    </div>
+    <div style="display:flex;gap:5px;flex-wrap:nowrap;margin-top:.5rem;overflow-x:auto;padding-bottom:.25rem">
+      ${colBtns}
+    </div>
+    <div style="margin-top:.75rem;text-align:center">
+      <button class="vg-pumpe-btn" onclick="vgPumpe()">🎳 Pumpe — keine Münze, nächstes Team</button>
+    </div>`;
+}
+
+function starteTeamSpielPhase() {
+  const ts = teamSpielState;
+  if (ts.spielId === 'tannenbaum') {
+    ts.aktiverSpielerA = 0;
+    ts.aktiverSpielerB = 0;
+    spieleTannenbaum();
+  } else if (ts.spielId === '4gewinnt') {
+    starteVierGewinnt();
+  } else if (ts.spielId === 'bis100') {
+    starteBis100();
+  } else {
+    spieleAbraeuumen();
+  }
+}
+
+function spieleAbraeuumen() {
+  const ts = teamSpielState;
+  if (ts.teamA.length === 0 || ts.teamB.length === 0) return;
+  ts.phase = 'spiel';
+  ts.aktivesTeam = 'A';
+  ts.datenA = { versuche: 0, abraeumungen: 0, fertig: false };
+  ts.datenB = { versuche: 0, abraeumungen: 0, fertig: false };
+  renderTeamSpiel();
+}
+
+function versuchPlus() {
+  const ts = teamSpielState;
+  const daten = ts.aktivesTeam === 'A' ? ts.datenA : ts.datenB;
+  daten.versuche++;
+  renderTeamSpiel();
+}
+
+function abraeumen() {
+  const ts = teamSpielState;
+  const daten = ts.aktivesTeam === 'A' ? ts.datenA : ts.datenB;
+  daten.versuche++;
+  daten.abraeumungen++;
+  if (daten.abraeumungen >= 2) {
+    daten.fertig = true;
+    // Zum anderen Team wechseln oder Ergebnis zeigen
+    const anderesDaten = ts.aktivesTeam === 'A' ? ts.datenB : ts.datenA;
+    if (anderesDaten.fertig) {
+      ts.phase = 'ergebnis';
+    } else {
+      ts.aktivesTeam = ts.aktivesTeam === 'A' ? 'B' : 'A';
+    }
+  }
+  renderTeamSpiel();
+}
+
+function bestaetigeTeamErgebnis() {
+  const ts = teamSpielState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === ts.spielId);
+  let verliererSpieler;
+  let versucheA = null, versucheB = null;
+  if (ts.gewinner) {
+    verliererSpieler = ts.verliererSpieler || (ts.gewinner === 'A' ? ts.teamB : ts.teamA);
+  } else {
+    versucheA = ts.datenA.versuche;
+    versucheB = ts.datenB.versuche;
+    verliererSpieler = versucheA < versucheB ? ts.teamB : ts.teamA;
+  }
+  if (!verliererSpieler || !verliererSpieler.length) return;
+
+  verliererSpieler.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel?.name || 'Spiel'})`));
+  teamSpielState = null;
+  renderSpieleListe();
+  alert(`✅ ${verliererSpieler.join(', ')} bekommen je 1× Verl. Spiel.`);
+}
+
+function berechneSortierteRangliste() {
+  const spiel = SPIELE_KATALOG.find(s => s.id === aktivesSpiel.spielId);
+  const sortierung = spiel?.sortierung || 'hoch';
+  aktivesSpiel.spieler.forEach(sp => {
+    const z = sp.ziffern;
+    sp.hausnummer = z.every(x => x !== null && x !== '') ? parseInt(z.join('')) : null;
+  });
+  return aktivesSpiel.spieler.filter(s => s.hausnummer !== null)
+    .sort((a,b) => sortierung === 'hoch' ? b.hausnummer - a.hausnummer : a.hausnummer - b.hausnummer);
+}
+
+function renderAktivesSpiel() {
+  if (!aktivesSpiel) return;
+  const spiel = SPIELE_KATALOG.find(s => s.id === aktivesSpiel.spielId);
+  if (!spiel) return;
+  const container = document.getElementById('spiele-liste');
+
+  container.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+        <h3 style="font-size:1rem;font-weight:800">${spiel.emoji} ${spiel.name}</h3>
+        <button class="btn btn-ghost btn-sm" onclick="aktivesSpiel=null;renderSpieleListe()">← Zurück</button>
+      </div>
+      <!-- Spieler-Eingabe (statisch) -->
+      <div style="margin-bottom:1rem">
+        <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.5rem">
+          Hausnummern eingeben <span style="font-weight:400;text-transform:none;letter-spacing:0">— nach jedem Wurf Stelle wählen</span>
+        </div>
+        ${aktivesSpiel.spieler.map((sp, i) => `
+          <div class="spieler-score-row" id="score-row-${i}">
+            <div class="spieler-score-name">${sp.name}</div>
+            <div class="spieler-score-inputs">
+              <input type="number" min="0" max="9" placeholder="1." value="${sp.ziffern[0]??''}"
+                oninput="setZiffer(${i},0,this.value)">
+              <input type="number" min="0" max="9" placeholder="2." value="${sp.ziffern[1]??''}"
+                oninput="setZiffer(${i},1,this.value)">
+              <input type="number" min="0" max="9" placeholder="3." value="${sp.ziffern[2]??''}"
+                oninput="setZiffer(${i},2,this.value)">
+            </div>
+            <div class="spieler-hausnummer" id="hausnummer-${i}">
+              ${sp.hausnummer !== null ? sp.ziffern.join('') : '–'}
+            </div>
+          </div>`).join('')}
+      </div>
+      <!-- Rangliste (dynamisch) -->
+      <div id="spiel-rangliste"></div>
+      <!-- Buttons -->
+      <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:.75rem">
+        <button class="btn btn-primary" id="spiel-confirm-btn" onclick="schliesseSpielAb()">✅ Verlierer eintragen</button>
+        <button class="btn btn-ghost" onclick="aktivesSpiel=null;renderSpieleListe()">Abbrechen</button>
+      </div>
+      <div id="spiel-status-text" style="font-size:.78rem;color:var(--text-muted);margin-top:.5rem"></div>
+    </div>`;
+
+  updateSpielRangliste();
+}
+
+function setZiffer(spielerIdx, zifferIdx, val) {
+  const v = val === '' ? null : Math.max(0, Math.min(9, parseInt(val) || 0));
+  aktivesSpiel.spieler[spielerIdx].ziffern[zifferIdx] = v;
+  aktivesSpiel.spieler[spielerIdx].hausnummer = (() => {
+    const z = aktivesSpiel.spieler[spielerIdx].ziffern;
+    return z.every(x => x !== null && x !== '') ? parseInt(z.join('')) : null;
+  })();
+  // Hausnummer-Anzeige für diesen Spieler updaten
+  const hn = document.getElementById(`hausnummer-${spielerIdx}`);
+  if (hn) hn.textContent = aktivesSpiel.spieler[spielerIdx].hausnummer !== null
+    ? aktivesSpiel.spieler[spielerIdx].ziffern.join('') : '–';
+  updateSpielRangliste();
+}
+
+function updateSpielRangliste() {
+  const rangliste = document.getElementById('spiel-rangliste');
+  const confirmBtn = document.getElementById('spiel-confirm-btn');
+  const statusText = document.getElementById('spiel-status-text');
+  if (!rangliste) return;
+
+  const mitNummer = berechneSortierteRangliste();
+  const anzV = aktivesSpiel.anzahlVerlierer;
+  const genug = mitNummer.length >= anzV + 1;
+
+  // Button: aktiv sobald genug Spieler eine Nummer haben
+  if (confirmBtn) confirmBtn.disabled = !genug;
+
+  if (statusText) {
+    if (mitNummer.length === 0) statusText.textContent = 'Noch keine Hausnummern eingegeben.';
+    else if (!genug) statusText.textContent = `Noch zu wenig Nummern für ${anzV} Verlierer (${mitNummer.length}/${anzV+1} nötig).`;
+    else if (mitNummer.length < aktivesSpiel.spieler.length) statusText.textContent = `${mitNummer.length}/${aktivesSpiel.spieler.length} Nummern eingetragen — kann trotzdem abgeschlossen werden.`;
+    else statusText.textContent = '';
+  }
+
+  if (mitNummer.length === 0) { rangliste.innerHTML = ''; return; }
+
+  rangliste.innerHTML = `
+    <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:.5rem">
+      Aktueller Stand
+    </div>
+    ${mitNummer.map((sp, i) => {
+      const istVerlierer = i >= mitNummer.length - anzV;
+      const istErster = i === 0;
+      return `<div style="display:flex;align-items:center;gap:.6rem;padding:.4rem 0;border-bottom:1px solid var(--border);background:${istVerlierer?'#fff5f5':istErster?'#f0fdf4':'transparent'};border-radius:6px;padding-left:6px">
+        <span class="platz-badge ${istErster?'platz-1':istVerlierer?'platz-loser':'platz-normal'}">${i+1}</span>
+        <span style="flex:1;font-weight:700;${istVerlierer?'color:var(--danger)':istErster?'color:var(--success)':''}">${sp.name}</span>
+        <span style="font-weight:800;font-size:1.05rem;min-width:40px;text-align:right;${istVerlierer?'color:var(--danger)':istErster?'color:var(--success)':'color:var(--primary)'}">${sp.hausnummer}</span>
+        ${istErster ? '<span class="tag tag-green" style="font-size:.7rem">🏆</span>' : istVerlierer ? '<span class="tag tag-red" style="font-size:.7rem">😬</span>' : ''}
+      </div>`;
+    }).join('')}`;
+}
+
+function schliesseSpielAb() {
+  if (!aktivesSpiel) return;
+  const spiel = SPIELE_KATALOG.find(s => s.id === aktivesSpiel.spielId);
+  const mitNummer = berechneSortierteRangliste();
+  if (mitNummer.length === 0) { alert('Keine Hausnummern eingetragen!'); return; }
+
+  const anzV = Math.min(aktivesSpiel.anzahlVerlierer, mitNummer.length - 1);
+  const verlierer = mitNummer.slice(-anzV).map(s => s.name);
+
+  if (!confirm(`Folgende Spieler haben verloren:\n${verlierer.join(', ')}\n\nJetzt "Verl. Spiel" eintragen?`)) return;
+
+  verlierer.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel?.name || 'Spiel'})`));
+  aktivesSpiel = null;
+  renderSpieleListe();
+  alert(`✅ ${verlierer.join(', ')} ${verlierer.length > 1 ? 'bekommen' : 'bekommt'} je 1× Verl. Spiel.`);
+}
+
+// ========== SETZEN ==========
+const SETZEN_SPALTEN = [
+  { label: '0,20€', betrag: 0.20 },
+  { label: '0,40€', betrag: 0.40 },
+  { label: '0,60€', betrag: 0.60 },
+  { label: '0,80€', betrag: 0.80 },
+  { label: '1,00€', betrag: 1.00 }
+];
+let setzSpiel = null;
+
+function starteSetzSpiel(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  const scores = {};
+  spieler.forEach(n => { scores[n] = [null, null, null, null, null]; });
+  setzSpiel = { spielId, spieler, scores, runde: 1, spielerIdx: 0, pendingWurf: null };
+  renderSetzSpiel();
+}
+
+function renderSetzSpiel() {
+  const container = document.getElementById('spiele-liste');
+  if (!setzSpiel) return;
+  const { spieler, scores, runde, spielerIdx, pendingWurf } = setzSpiel;
+  const aktiverSpieler = spieler[spielerIdx];
+  const totalRunden = SETZEN_SPALTEN.length;
+
+  // Tabelle
+  const tableRows = spieler.map(sp => {
+    const istAktiv = sp === aktiverSpieler;
+    const cells = scores[sp].map((v, i) => {
+      const istLowest = false; // berechnen nach Spielende
+      return `<td style="text-align:center;padding:8px 4px;border-bottom:1px solid var(--border);font-weight:${v!==null?'700':'400'};color:${v!==null?'var(--text)':'var(--text-muted)'}">${v !== null ? v : '—'}</td>`;
+    }).join('');
+    return `<tr style="background:${istAktiv?'#eff6ff':''}">
+      <td style="padding:8px 12px;border-bottom:1px solid var(--border);font-weight:${istAktiv?'800':'400'};white-space:nowrap">${istAktiv?'▶ ':''} ${sp}</td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  // Pending: nach Wurf Spalte wählen
+  const spaltenwahl = pendingWurf !== null ? `
+    <div style="background:#fef3c7;border-radius:8px;padding:.75rem;margin-top:.75rem">
+      <div style="font-size:.85rem;font-weight:700;margin-bottom:.5rem;color:#92400e">
+        ${aktiverSpieler} hat <strong>${pendingWurf}</strong> geworfen — Spalte wählen:
+      </div>
+      <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+        ${SETZEN_SPALTEN.map((sp, i) => {
+          const besetzt = scores[aktiverSpieler][i] !== null;
+          const muss1euro = pendingWurf === 9 && i !== 4;
+          const disabled = besetzt || muss1euro;
+          const grund = besetzt ? 'belegt' : muss1euro ? '9→1€' : '';
+          return `<button onclick="setzePlatzieren(${i})"
+            style="flex:1;padding:10px 6px;border-radius:8px;border:2px solid;font-weight:700;font-size:.85rem;cursor:${disabled?'not-allowed':'pointer'};
+                   background:${disabled?'#f1f5f9':'white'};border-color:${disabled?'#cbd5e1':'var(--primary)'};color:${disabled?'#94a3b8':'var(--primary)'}"
+            ${disabled?'disabled':''}>
+            ${sp.label}${grund?`<br><span style="font-size:.65rem">${grund}</span>`:''}
+          </button>`;
+        }).join('')}
+      </div>
+    </div>` : `
+    <div style="margin-top:.75rem">
+      <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);margin-bottom:.4rem">${aktiverSpieler} — Zahl tippen:</div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:.3rem">
+        ${[0,1,2,3,4,5,6,7,8,9].map(n =>
+          `<button onclick="setzeWurf(${n})"
+            style="padding:10px;border-radius:8px;border:2px solid var(--border);font-weight:800;font-size:1rem;background:white;cursor:pointer">${n}</button>`
+        ).join('')}
+      </div>
+    </div>`;
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.75rem">
+      <h3 style="font-size:1rem;font-weight:800">🎯 Setzen</h3>
+      <button class="btn btn-ghost btn-sm" onclick="setzSpiel=null;renderSpieleListe()">✕</button>
+    </div>
+    <div style="font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:.5rem">Runde ${runde} von ${totalRunden}</div>
+    <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:.5rem">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem;min-width:420px">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:6px 12px;font-size:.72rem;font-weight:700;color:var(--text-muted);border-bottom:2px solid var(--border)">Spieler</th>
+            ${SETZEN_SPALTEN.map(s => `<th style="text-align:center;padding:6px 4px;font-size:.72rem;font-weight:700;color:var(--text-muted);border-bottom:2px solid var(--border)">${s.label}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+    ${spaltenwahl}
+    <button class="btn btn-danger btn-sm" style="margin-top:.75rem;width:100%" onclick="if(confirm('Spiel zurücksetzen?')){setzSpiel=null;renderSpieleListe()}">↺ Zurücksetzen</button>`;
+}
+
+function setzeWurf(n) {
+  setzSpiel.pendingWurf = n;
+  // 9 muss in 1.00€ → auto-assign falls frei
+  if (n === 9 && setzSpiel.scores[setzSpiel.spieler[setzSpiel.spielerIdx]][4] === null) {
+    setzePlatzieren(4);
+    return;
+  }
+  renderSetzSpiel();
+}
+
+function setzePlatzieren(spalteIdx) {
+  const { spieler, scores, runde, spielerIdx, pendingWurf } = setzSpiel;
+  const aktiverSpieler = spieler[spielerIdx];
+  scores[aktiverSpieler][spalteIdx] = pendingWurf;
+  setzSpiel.pendingWurf = null;
+
+  // Nächster Spieler / Runde
+  const naechsterIdx = spielerIdx + 1;
+  if (naechsterIdx >= spieler.length) {
+    const naechsteRunde = runde + 1;
+    if (naechsteRunde > SETZEN_SPALTEN.length) {
+      // Spiel vorbei
+      setzAuswerten();
+      return;
+    }
+    setzSpiel.runde = naechsteRunde;
+    setzSpiel.spielerIdx = 0;
+    // Reihenfolge für neue Runde mischen
+    setzSpiel.spieler = setzSpiel.spieler.sort(() => Math.random() - .5);
+  } else {
+    setzSpiel.spielerIdx = naechsterIdx;
+  }
+  renderSetzSpiel();
+}
+
+function setzAuswerten() {
+  const { spieler, scores } = setzSpiel;
+  const container = document.getElementById('spiele-liste');
+
+  // Pro Spalte: wer hat den niedrigsten Wert?
+  const ergebnisse = SETZEN_SPALTEN.map((sp, i) => {
+    const werte = spieler.map(n => ({ name: n, wert: scores[n][i] ?? 999 }));
+    const minWert = Math.min(...werte.map(w => w.wert));
+    const verlierer = werte.filter(w => w.wert === minWert).map(w => w.name);
+    return { spalte: sp, minWert, verlierer };
+  });
+
+  // Strafen eintragen — in Live-Session falls aktiv, sonst direkt
+  ergebnisse.forEach(e => {
+    if (e.minWert === 999) return;
+    e.verlierer.forEach(name => {
+      addSpieleStrafe(name, e.spalte.betrag, `Setzen ${e.spalte.label} (${e.minWert})`);
+    });
+  });
+
+  // Tabellenauswertung anzeigen
+  const tableRows = spieler.map(sp => {
+    const cells = scores[sp].map((v, i) => {
+      const istVerlierer = ergebnisse[i].verlierer.includes(sp);
+      return `<td style="text-align:center;padding:8px 4px;border-bottom:1px solid var(--border);font-weight:700;background:${istVerlierer?'#fee2e2':''};color:${istVerlierer?'var(--danger)':'var(--text)'}">${v ?? '—'}</td>`;
+    }).join('');
+    const gesamtStrafe = ergebnisse.reduce((sum, e) => sum + (e.verlierer.includes(sp) ? e.spalte.betrag : 0), 0);
+    return `<tr>
+      <td style="padding:8px 12px;border-bottom:1px solid var(--border);font-weight:600">${sp}</td>
+      ${cells}
+      <td style="padding:8px 8px;border-bottom:1px solid var(--border);font-weight:800;color:${gesamtStrafe>0?'var(--danger)':'var(--success)'};text-align:right">${gesamtStrafe>0?'-'+formatEur(gesamtStrafe):'✓'}</td>
+    </tr>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem">
+      <h3 style="font-size:1rem;font-weight:800">🎯 Setzen — Ergebnis</h3>
+    </div>
+    <div style="overflow-x:auto;margin-bottom:1rem">
+      <table style="width:100%;border-collapse:collapse;font-size:.85rem">
+        <thead>
+          <tr>
+            <th style="text-align:left;padding:6px 12px;font-size:.72rem;color:var(--text-muted);border-bottom:2px solid var(--border)">Spieler</th>
+            ${SETZEN_SPALTEN.map(s=>`<th style="text-align:center;padding:6px 4px;font-size:.72rem;color:var(--text-muted);border-bottom:2px solid var(--border)">${s.label}</th>`).join('')}
+            <th style="text-align:right;padding:6px 8px;font-size:.72rem;color:var(--text-muted);border-bottom:2px solid var(--border)">Zahlt</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>
+    <div style="background:#fee2e2;border-radius:8px;padding:.75rem;margin-bottom:1rem">
+      ${ergebnisse.map(e => e.verlierer.length ? `<div style="font-size:.875rem;margin-bottom:.3rem">
+        <strong>${e.spalte.label}</strong>: ${e.verlierer.join(', ')} zahlen je <strong style="color:var(--danger)">${formatEur(e.spalte.betrag)}</strong> (${e.minWert} war niedrigste Zahl)
+      </div>` : '').join('')}
+    </div>
+    <div style="font-size:.78rem;color:var(--success);margin-bottom:.75rem">✅ Strafen wurden automatisch eingetragen.</div>
+    <button class="btn btn-primary btn-full" onclick="setzSpiel=null;renderSpieleListe()">Fertig</button>`;
+}
+
+
+
+// ---- BLACKJACK ----
+
+// Card values available for selection (simplified: one of each value)
+const BJ_KARTEN = [
+  { wert:'2',  anzeige:'2',    punkte:2  },
+  { wert:'3',  anzeige:'3',    punkte:3  },
+  { wert:'4',  anzeige:'4',    punkte:4  },
+  { wert:'5',  anzeige:'5',    punkte:5  },
+  { wert:'6',  anzeige:'6',    punkte:6  },
+  { wert:'7',  anzeige:'7',    punkte:7  },
+  { wert:'8',  anzeige:'8',    punkte:8  },
+  { wert:'9',  anzeige:'9',    punkte:9  },
+  { wert:'10', anzeige:'10',   punkte:10 },
+  { wert:'B',  anzeige:'B',    punkte:2, sub:'= 2' },
+  { wert:'D',  anzeige:'D',    punkte:3, sub:'= 3' },
+  { wert:'K',  anzeige:'K',    punkte:4, sub:'= 4' },
+  { wert:'A',  anzeige:'A',    punkte:null, sub:'1 / 11' },
+];
+
+function bjKartenWert(wert, assWert11) {
+  if (wert === 'B') return 2;
+  if (wert === 'D') return 3;
+  if (wert === 'K') return 4;
+  if (wert === 'A') return assWert11 ? 11 : 1;
+  return parseInt(wert);
+}
+
+function bjSumme(name) {
+  const bj = bjState;
+  const karte = bj.karten[name];
+  if (!karte) return '?';
+  const karteWert = bjKartenWert(karte, bj.assWert11[name] !== false);
+  const wurfeSum = (bj.wuerfe[name] || []).reduce((s,x) => s+x, 0);
+  return karteWert + wurfeSum;
+}
+
+let bjState = null;
+
+function starteBlackjack(spielId) {
+  const spieler = getAktiveSpieler().map(m => m.name);
+  bjState = {
+    spielId, spieler,
+    anzahlVerlierer: 1,
+    karten: {},
+    wuerfe: Object.fromEntries(spieler.map(n => [n, []])),
+    gestanden: Object.fromEntries(spieler.map(n => [n, false])),
+    assWert11: Object.fromEntries(spieler.map(n => [n, true])),
+    phase: 'spiel',   // spiel → aufdecken → ergebnis
+    aktuellerWurf: null, // name of player currently entering a throw
+    laufendeEingabe: '',
+    aufgedeckt: false,
+  };
+  renderBlackjack();
+}
+
+function bjVerliererChange(delta) {
+  const bj = bjState;
+  const max = Math.max(1, bj.spieler.length - 1);
+  bj.anzahlVerlierer = Math.min(max, Math.max(1, bj.anzahlVerlierer + delta));
+  renderBlackjack();
+}
+
+function bjWaehleKarte(name, wert) {
+  const esc = name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  bjState.karten[name] = wert;
+  renderBlackjack();
+}
+
+function bjRemoveSpieler(name) {
+  bjState.spieler = bjState.spieler.filter(p => p !== name);
+  renderBlackjack();
+}
+
+function bjAddWurf(name, n) {
+  bjState.wuerfe[name].push(n);
+  bjState.aktuellerWurf = null;
+  bjState.laufendeEingabe = '';
+  renderBlackjack();
+}
+
+function bjUndoWurf(name) {
+  bjState.wuerfe[name].pop();
+  renderBlackjack();
+}
+
+function bjToggleStehen(name) {
+  bjState.gestanden[name] = !bjState.gestanden[name];
+  renderBlackjack();
+}
+
+function bjToggleAss(name) {
+  bjState.assWert11[name] = !bjState.assWert11[name];
+  renderBlackjack();
+}
+
+function bjOpenWurf(name) {
+  bjState.aktuellerWurf = bjState.aktuellerWurf === name ? null : name;
+  bjState.laufendeEingabe = '';
+  renderBlackjack();
+}
+
+function bjNumpadBJ(val) {
+  if (val === 'del') {
+    bjState.laufendeEingabe = bjState.laufendeEingabe.slice(0,-1);
+  } else {
+    bjState.laufendeEingabe = val; // single digit
+    const n = parseInt(val, 10);
+    bjAddWurf(bjState.aktuellerWurf, n);
+    return;
+  }
+  renderBlackjack();
+}
+
+function bjAufdecken() {
+  bjState.phase = 'aufdecken';
+  renderBlackjack();
+}
+
+function bjErgebnis() {
+  bjState.phase = 'ergebnis';
+  const spiel = SPIELE_KATALOG.find(s => s.id === bjState.spielId);
+  const bj = bjState;
+  const summen = {};
+  bj.spieler.forEach(p => { summen[p] = bjSumme(p); });
+  const ueberwurfen = bj.spieler.filter(p => summen[p] > 21);
+  const verbleibend = bj.spieler.filter(p => summen[p] <= 21);
+  const sortiert = [...verbleibend].sort((a,b) => summen[a] - summen[b]);
+  const verlierer = [...ueberwurfen, ...sortiert.slice(0, bj.anzahlVerlierer)];
+  verlierer.forEach(name => addSpieleStrafe(name, 1.00, `Verl. Spiel (${spiel?.name||'Blackjack'})`));
+  renderBlackjack();
+}
+
+function renderBlackjack() {
+  const container = document.getElementById('spiele-liste');
+  if (!container) return;
+  const bj = bjState;
+  const spiel = SPIELE_KATALOG.find(s => s.id === bj.spielId);
+
+  // ── SPIEL (Karten + Würfe — alles auf einem Screen) ────────────
+  if (bj.phase === 'spiel') {
+    const alleGestanden = bj.spieler.every(p => bj.gestanden[p] || Object.keys(bj.karten).includes(p) && bjSumme(p) > 21);
+
+    container.innerHTML = `
+      <div class="card" style="padding-bottom:.5rem">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.25rem">
+          <div>
+            <div style="font-weight:800;font-size:1rem">🃏 ${spiel.name}</div>
+            <div style="font-size:.75rem;color:var(--text-muted);margin-top:.1rem">${bj.spieler.length} Spieler — Karte wählen, werfen, aufdecken</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="if(confirm('Spiel beenden?')){bjState=null;renderSpieleListe()}">✕</button>
+        </div>
+
+        <div style="background:#dbeafe;border-left:3px solid #2563eb;border-radius:6px;padding:.6rem .75rem;margin:.75rem 0;font-size:.8rem;color:#1e40af">
+          Ein Einzelspiel. Jeder Spieler zieht eine Spielkarte. Bube = 2, Dame = 3, König = 4. Ein <strong>Ass zählt 1 oder 11</strong> — ihr entscheidet beim Aufdecken.<br><br>
+          Der erste Spieler kommt zum Tablet und tippt seine Karte an. Die Karte bleibt <strong>verdeckt</strong>. Dann kegelt ihr so viele Würfe wie ihr wollt und tragt die Zahlen ein. Wenn ihr genug habt, klickt auf <strong>„Stehen"</strong>.<br><br>
+          Ihr könnt mit dem Aufdecken bis zum Schluss warten — das erhöht die Spannung! Wer nach dem Aufdecken <strong>über 21</strong> ist, hat automatisch verloren. Wer <strong>genau 21</strong> hat, hat automatisch gewonnen.<br><br>
+          Über den Button unten legt ihr fest, wie viele der verbleibenden Spieler (ohne Überworfene) noch verlieren.
+        </div>
+
+        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;flex-wrap:wrap">
+          <span style="font-size:.85rem;font-weight:600;color:var(--text-muted)">Verlierer (außer Überworfene)</span>
+          <div style="display:flex;align-items:center;gap:.5rem;margin-left:auto">
+            <button class="btn btn-ghost btn-sm" style="width:32px;height:32px;padding:0;font-size:1.1rem;display:flex;align-items:center;justify-content:center" onclick="bjVerliererChange(-1)">−</button>
+            <span style="font-size:1.1rem;font-weight:800;min-width:24px;text-align:center">${bj.anzahlVerlierer}</span>
+            <button class="btn btn-ghost btn-sm" style="width:32px;height:32px;padding:0;font-size:1.1rem;display:flex;align-items:center;justify-content:center" onclick="bjVerliererChange(1)">+</button>
+          </div>
+        </div>
+
+        ${bj.spieler.map(name => {
+          const esc = name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+          const karte = bj.karten[name];
+          const gestanden = bj.gestanden[name];
+          const wuerfe = bj.wuerfe[name] || [];
+          const summe = karte ? bjSumme(name) : null;
+          const ueber = summe > 21;
+          const genau21 = summe === 21;
+          const isAktiv = bj.aktuellerWurf === name;
+          const initials = name.slice(0,1).toUpperCase();
+          const col = avatarColor ? avatarColor(name) : '#2563eb';
+
+          return `<div style="border-bottom:1px solid var(--border);padding:.75rem 0">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.5rem">
+              <div style="width:28px;height:28px;border-radius:50%;background:${col};color:white;display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;flex-shrink:0">${initials}</div>
+              <span style="font-weight:700;flex:1">${name}</span>
+              ${karte && wuerfe.length > 0 ? `<span style="font-size:.78rem;color:var(--text-muted)">Würfe: ${wuerfe.reduce((s,x)=>s+x,0)}</span>` : ''}
+              <button onclick="bjRemoveSpieler('${esc}')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.1rem;padding:2px 6px">−</button>
+            </div>
+
+            <!-- Karte wählen / verdeckt -->
+            ${karte ? `
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem">
+              <div style="background:#1e3a5f;color:white;border-radius:8px;width:42px;height:52px;display:flex;align-items:center;justify-content:center;font-size:1.4rem">🎴</div>
+              <div>
+                <div style="font-size:.82rem;font-weight:700;color:#1e3a5f">Karte verdeckt</div>
+                <button onclick="bjWaehleKarte('${esc}',null)" style="font-size:.7rem;padding:2px 7px;border:1px solid var(--border);border-radius:4px;background:white;cursor:pointer;color:var(--text-muted);margin-top:2px">↩ ändern</button>
+              </div>
+            </div>` : `
+            <div style="display:flex;flex-wrap:wrap;gap:.3rem;margin-bottom:.4rem">
+              ${BJ_KARTEN.map(k => `<button onclick="bjWaehleKarte('${esc}','${k.wert}')"
+                  style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:38px;height:48px;border-radius:8px;border:2px solid var(--border);background:white;cursor:pointer;padding:2px 6px;gap:1px">
+                  <span style="font-size:.85rem;font-weight:800;line-height:1">${k.anzeige}</span>
+                  ${k.sub ? `<span style="font-size:.6rem;color:var(--text-muted);line-height:1">${k.sub}</span>` : `<span style="font-size:.6rem;color:transparent;line-height:1">.</span>`}
+                </button>`).join('')}
+            </div>`}
+
+            <!-- Würfe -->
+            ${karte ? `
+              <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;margin-top:.25rem">
+                ${wuerfe.length > 0 ? `<span style="font-size:.78rem;color:var(--text-muted)">Würfe: ${wuerfe.join(', ')}</span>
+                  <button onclick="bjUndoWurf('${esc}')" style="font-size:.7rem;padding:2px 6px;border:1px solid var(--border);border-radius:4px;background:white;cursor:pointer;color:var(--text-muted)">↩</button>` : ''}
+                ${!gestanden && !ueber ? `
+                  <button onclick="bjOpenWurf('${esc}')" style="padding:3px 10px;border-radius:6px;border:1px solid ${isAktiv?'var(--primary)':'var(--border)'};background:${isAktiv?'#eff6ff':'white'};cursor:pointer;font-size:.78rem;font-weight:600;color:${isAktiv?'var(--primary)':'var(--text)'}">+ Wurf</button>
+                  <button onclick="bjToggleStehen('${esc}')" style="padding:3px 10px;border-radius:6px;border:1px solid var(--border);background:white;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--text-muted)">Stehen 🛑</button>
+                ` : gestanden ? `<span style="font-size:.78rem;font-weight:700;color:#16a34a">✓ Steht</span>
+                  <button onclick="bjToggleStehen('${esc}')" style="font-size:.7rem;padding:2px 6px;border:1px solid var(--border);border-radius:4px;background:white;cursor:pointer;color:var(--text-muted)">↩</button>` : ''}
+              </div>
+
+              ${isAktiv ? `
+                <div style="display:flex;gap:.3rem;flex-wrap:wrap;margin-top:.5rem">
+                  ${[0,1,2,3,4,5,6,7,8,9].map(n =>
+                    `<button onclick="bjNumpadBJ('${n}')"
+                      style="width:38px;height:38px;border-radius:8px;border:1px solid var(--border);background:white;font-size:.9rem;font-weight:700;cursor:pointer">${n}</button>`
+                  ).join('')}
+                </div>` : ''}
+            ` : `<div style="font-size:.75rem;color:var(--text-muted)">↑ Karte wählen</div>`}
+          </div>`;
+        }).join('')}
+
+        <button class="btn btn-primary btn-full" style="margin-top:.75rem" onclick="bjAufdecken()">
+          🔍 Aufdecken
+        </button>
+      </div>`;
+    return;
+  }
+
+  // ── AUFDECKEN ──────────────────────────────────────────────────
+  if (bj.phase === 'aufdecken') {
+    const summen = {};
+    bj.spieler.forEach(p => { summen[p] = bjSumme(p); });
+    const sorted = [...bj.spieler].sort((a,b) => (summen[b]||0) - (summen[a]||0));
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title">🃏 Aufdecken</div>
+        <div style="margin-bottom:1rem">
+          ${sorted.map(p => {
+            const wert = bj.karten[p];
+            const summe = summen[p];
+            const ueber = summe > 21;
+            const genau = summe === 21;
+            const karteWert = bjKartenWert(wert, bj.assWert11[p] !== false);
+            const esc = p.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+            return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.65rem .75rem;border-radius:10px;border:2px solid ${ueber?'#fecaca':genau?'#bbf7d0':'var(--border)'};background:${ueber?'#fef2f2':genau?'#f0fdf4':'white'};margin-bottom:.4rem;gap:.5rem;flex-wrap:wrap">
+              <div>
+                <div style="font-weight:700">${p}</div>
+                <div style="font-size:.78rem;color:var(--text-muted)">
+                  Karte: <strong>${wert||'?'}</strong> = ${karteWert} Pkt
+                  ${wert==='A'?`<button class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:.7rem;margin-left:.3rem" onclick="bjToggleAss('${esc}');renderBlackjack()">Ass = ${bj.assWert11[p]!==false?'11':'1'}</button>`:''}
+                  · Würfe: ${bj.wuerfe[p].join(', ')||'—'} (=${bj.wuerfe[p].reduce((s,x)=>s+x,0)})
+                </div>
+              </div>
+              <div style="font-size:1.6rem;font-weight:900;color:${ueber?'#dc2626':genau?'#16a34a':'var(--primary)'}">${summe}${ueber?' 💥':genau?' 🎉':''}</div>
+            </div>`;
+          }).join('')}
+        </div>
+        <div style="font-size:.78rem;color:var(--text-muted);margin-bottom:.75rem">
+          Überwurfene verlieren automatisch. Von den verbleibenden verlieren die unteren <strong>${bj.anzahlVerlierer}</strong>.
+        </div>
+        <button class="btn btn-danger btn-full" onclick="bjErgebnis()">💀 Ergebnis & Strafen vergeben</button>
+      </div>`;
+    return;
+  }
+
+  // ── ERGEBNIS ───────────────────────────────────────────────────
+  if (bj.phase === 'ergebnis') {
+    const summen = {};
+    bj.spieler.forEach(p => { summen[p] = bjSumme(p); });
+    const ueberwurfen = bj.spieler.filter(p => summen[p] > 21);
+    const verbleibend = bj.spieler.filter(p => summen[p] <= 21);
+    const sortiert = [...verbleibend].sort((a,b) => summen[a] - summen[b]);
+    const verlierer = new Set([...ueberwurfen, ...sortiert.slice(0, bj.anzahlVerlierer)]);
+    const sorted = [...bj.spieler].sort((a,b) => (summen[b]||0) - (summen[a]||0));
+
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title">🃏 Ergebnis</div>
+        ${sorted.map(p => {
+          const s = summen[p];
+          const verliert = verlierer.has(p);
+          const gewinnt = s === 21;
+          return `<div style="display:flex;align-items:center;justify-content:space-between;padding:.5rem .65rem;border-radius:8px;background:${verliert?'#fef2f2':gewinnt?'#f0fdf4':'var(--bg-page)'};margin-bottom:.3rem">
+            <div>
+              <span style="font-weight:700">${p}</span>
+              <span style="font-size:.78rem;color:var(--text-muted);margin-left:.5rem">Karte: ${bj.karten[p]||'?'} · Würfe: ${bj.wuerfe[p].join(',')||'—'}</span>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:1.2rem;font-weight:900;color:${s>21?'#dc2626':s===21?'#16a34a':'var(--primary)'}">${s}</div>
+              <div style="font-size:.72rem;font-weight:700;color:${verliert?'#dc2626':'#16a34a'}">${verliert?'💀 Verloren':gewinnt?'🎉 Blackjack!':'✓ Safe'}</div>
+            </div>
+          </div>`;
+        }).join('')}
+        <button class="btn btn-primary btn-full" style="margin-top:1rem" onclick="bjState=null;renderSpieleListe()">✓ Fertig</button>
+      </div>`;
+    return;
+  }
+}
+
+
+// ========== BOOT ==========
+document.addEventListener('DOMContentLoaded', () => {
+  const team = localStorage.getItem('kegel_team');
+  if (!team || !players.length) {
+    showSetup();
+  } else {
+    hideSetup();
+    renderPlayerPanel();
+    renderSpieleListe();
+  }
+});
+</script>
+</body>
+</html>
